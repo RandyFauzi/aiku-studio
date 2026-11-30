@@ -362,7 +362,9 @@
                                 <td class="px-4 py-4 whitespace-nowrap">
                                     <div class="text-xs font-semibold text-gray-900" x-text="c.no_wa || '-'"></div>
                                     <div class="text-[11px] text-gray-500" x-text="c.email || '-'"></div>
-                                    <span class="mt-0.5 inline-block text-[10px] font-semibold" :class="c.login_enabled?'text-brand-700':'text-slate-400'" x-text="c.login_enabled?'Login aktif':'Login belum aktif'"></span>
+                                    <span class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold"
+                                          :class="c.login_enabled ? 'text-brand-700' : (c.email ? 'text-rose-600' : 'text-slate-400')"
+                                          x-text="c.login_enabled ? 'Login aktif' : (c.email ? 'Login dinonaktifkan' : 'Login belum aktif')"></span>
                                 </td>
                                 <td class="px-4 py-4 whitespace-nowrap">
                                     <div class="text-xs font-semibold text-gray-900" x-text="c.hp || '-'"></div>
@@ -707,6 +709,24 @@
                                 </div>
                             </div>
                             <p class="text-xs text-slate-500 -mt-2">Akun baru memakai password awal: <code class="font-bold text-slate-700">password</code>. Gunakan email unik untuk tiap orang.</p>
+
+                            <!-- Status Akses Login (Aktif / Nonaktifkan tanpa hapus data worker) -->
+                            <div class="p-3.5 rounded-xl border transition"
+                                 :class="formData.login_enabled ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/50 border-rose-200'">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <p class="text-xs font-bold" :class="formData.login_enabled ? 'text-emerald-900' : 'text-rose-900'">
+                                            Status Akun Login
+                                        </p>
+                                        <p class="text-[11px] leading-snug mt-0.5" :class="formData.login_enabled ? 'text-emerald-700' : 'text-rose-700'"
+                                           x-text="formData.login_enabled ? 'Aktif — user dapat masuk ke portal menggunakan email di atas.' : 'Nonaktif — user diblokir login, seluruh data worker & riwayat gaji tetap tersimpan.'"></p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                        <input type="checkbox" x-model="formData.login_enabled" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-rose-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-brand rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00B090]"></div>
+                                    </label>
+                                </div>
+                            </div>
                             
                             <div>
                                 <label class="block text-xs font-semibold text-gray-500 mb-1">Domisili</label>

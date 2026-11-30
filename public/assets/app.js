@@ -1485,10 +1485,10 @@ document.addEventListener('alpine:init', () => {
         openModal(contributor = null) {
             if (contributor) {
                 this.isEditing = true;
-                this.formData = { ...contributor, role: contributor.role || 'contributor', badge_color: contributor.badge_color || '' };
+                this.formData = { ...contributor, role: contributor.role || 'contributor', badge_color: contributor.badge_color || '', login_enabled: contributor.login_enabled !== false };
             } else {
                 this.isEditing = false;
-                this.formData = { id: null, nama: '', no_wa: '', email: '', domisili: '', shift: '', hp: '', no_rek: '', role: 'contributor', badge_color: '' };
+                this.formData = { id: null, nama: '', no_wa: '', email: '', domisili: '', shift: '', hp: '', no_rek: '', role: 'contributor', badge_color: '', login_enabled: true };
             }
             this.showModal = true;
         },
@@ -1501,12 +1501,18 @@ document.addEventListener('alpine:init', () => {
             try {
                 const method = this.isEditing ? 'PUT' : 'POST';
                 const url = this.isEditing ? `/api/contributors/${this.formData.id}` : '/api/contributors';
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
                 
-                await fetch(url, {
+                const res = await fetch(url, {
                     method: method,
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
                     body: JSON.stringify(this.formData)
                 });
+                const payload = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const firstErr = payload.errors ? Object.values(payload.errors).flat()[0] : null;
+                    throw new Error(firstErr || payload.message || 'Gagal menyimpan data kontributor.');
+                }
                 
                 if (window.Swal) {
                     window.Swal.fire({

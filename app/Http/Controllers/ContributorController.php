@@ -63,6 +63,7 @@ class ContributorController extends Controller
             'hp' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'role' => 'nullable|string|in:admin,contributor',
+            'login_enabled' => 'nullable|boolean',
             'badge_color' => [
                 'nullable',
                 'string',
@@ -83,10 +84,12 @@ class ContributorController extends Controller
         return DB::transaction(function () use ($request) {
             $fields = $this->fields($request);
             $role = $fields['role'] ?? 'contributor';
+            $loginEnabled = $request->has('login_enabled') ? $request->boolean('login_enabled') : null;
+            unset($fields['login_enabled']);
             $person = Contributor::create(array_merge($fields, ['role' => $role]));
-            app(ContributorAccess::class)->sync($person, $role);
+            $user = app(ContributorAccess::class)->sync($person, $role, $loginEnabled);
 
-            $person->setAttribute('login_enabled', (bool) $person->email);
+            $person->setAttribute('login_enabled', (bool) ($user && $user->is_active));
             $person->setAttribute('role', $role);
 
             return $person;
@@ -101,9 +104,14 @@ class ContributorController extends Controller
             $fields = $this->fields($request, $contributor);
             $user = User::where('contributor_id', $contributor->id)->first();
             $targetRole = $fields['role'] ?? $contributor->role ?? $user?->role ?? 'contributor';
+            $loginEnabled = $request->has('login_enabled') ? $request->boolean('login_enabled') : ($user ? (bool) $user->is_active : null);
+            unset($fields['login_enabled']);
 
             if ($user && $request->user()?->id === $user->id && $targetRole !== 'admin') {
                 throw ValidationException::withMessages(['role' => 'Anda tidak dapat mengubah role akun Anda sendiri menjadi Pekerja.']);
+            }
+            if ($user && $request->user()?->id === $user->id && $loginEnabled === false) {
+                throw ValidationException::withMessages(['login_enabled' => 'Anda tidak dapat menonaktifkan akun login Anda sendiri.']);
             }
             if ($user && $request->user()?->id === $user->id && array_key_exists('email', $fields) && empty($fields['email'])) {
                 throw ValidationException::withMessages(['email' => 'Email akun Anda sendiri tidak dapat dikosongkan.']);
@@ -113,7 +121,7 @@ class ContributorController extends Controller
             $newName = $fields['nama'];
 
             $contributor->update(array_merge($fields, ['role' => $targetRole]));
-            app(ContributorAccess::class)->sync($contributor, $targetRole);
+            app(ContributorAccess::class)->sync($contributor, $targetRole, $loginEnabled);
 
             if ($oldName !== $newName) {
                 $this->cascadeNameChange($contributor, $oldName, $newName);

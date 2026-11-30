@@ -407,4 +407,60 @@ class ContributorRoleManagementTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['badge_color']);
     }
+
+    public function test_admin_can_deactivate_and_reactivate_worker_login_without_deleting_worker_data(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $worker = Contributor::create([
+            'nama' => 'Martina Martha Tilopha',
+            'email' => 'martina@aiku.test',
+            'role' => 'contributor',
+        ]);
+        app(ContributorAccess::class)->sync($worker, 'contributor');
+
+        // Nonaktifkan login tanpa menghapus data worker
+        $this->actingAs($admin)
+            ->putJson('/api/contributors/'.$worker->id, [
+                'nama' => 'Martina Martha Tilopha',
+                'email' => 'martina@aiku.test',
+                'role' => 'contributor',
+                'login_enabled' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('login_enabled', false);
+
+        $this->assertDatabaseHas('contributors', ['id' => $worker->id, 'nama' => 'Martina Martha Tilopha']);
+        $this->assertDatabaseHas('users', ['contributor_id' => $worker->id, 'is_active' => false]);
+
+        // Worker yang dinonaktifkan ditolak saat mencoba login
+        $this->post('/logout');
+        $this->post('/login', ['email' => 'martina@aiku.test', 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+
+        // Aktifkan kembali
+        $this->actingAs($admin)
+            ->putJson('/api/contributors/'.$worker->id, [
+                'nama' => 'Martina Martha Tilopha',
+                'email' => 'martina@aiku.test',
+                'role' => 'contributor',
+                'login_enabled' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('login_enabled', true);
+
+        $this->assertDatabaseHas('users', ['contributor_id' => $worker->id, 'is_active' => true]);
+
+        // Admin tidak bisa menonaktifkan akun dirinya sendiri
+        $self = Contributor::create(['nama' => 'Self Admin', 'email' => 'selfadmin@aiku.test', 'role' => 'admin']);
+        $selfUser = app(ContributorAccess::class)->sync($self, 'admin');
+        $this->actingAs($selfUser)
+            ->putJson('/api/contributors/'.$self->id, [
+                'nama' => 'Self Admin',
+                'email' => 'selfadmin@aiku.test',
+                'role' => 'admin',
+                'login_enabled' => false,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['login_enabled']);
+    }
 }

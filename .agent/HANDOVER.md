@@ -1,3 +1,7 @@
+### [2026-11-30 23:01 WITA] — Antigravity: tambah toggle Aktif/Nonaktif login user di Edit Contributor tanpa hapus data worker
+- `ContributorAccess`, `ContributorController`, `contributors.blade.php`, `app.js`, `public/build/*`, `ContributorRoleManagementTest`: Menambahkan parameter `?bool $isActive` pada `ContributorAccess::sync()`, validasi `login_enabled` (termasuk larangan menonaktifkan akun sendiri) pada `ContributorController`, toggle **Status Akun Login** di modal Edit Contributor serta badge status di tabel, dan perbaikan error handling `saveContributor()` di `app.js`.
+- Validasi: `npm run build`, `php artisan view:clear`, & `ContributorRoleManagementTest` lulus 100%. State IDLE.
+
 ### [2026-11-30 21:40 WITA] — Antigravity: kosongkan 3 kartu ringkasan paling bawah di Reporting & Profit
 - `resources/views/panel/profit.blade.php`: Menghapus 3 kartu ringkasan paling bawah (`Bottom Performance Insights`: Top Profit Contributor, QC Approval Rate, Target Efisiensi Studio) serta memberi `padding-bottom: 3rem` (`pb-12`) agar bagian bawah halaman tetap lega.
 - Validasi: `php artisan view:clear` sukses. State IDLE.

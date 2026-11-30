@@ -8,7 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 class ContributorAccess
 {
-    public function sync(Contributor $contributor, ?string $role = null): ?User
+    public function sync(Contributor $contributor, ?string $role = null, ?bool $isActive = null): ?User
     {
         $user = User::where('contributor_id', $contributor->id)->first();
         $email = strtolower(trim($contributor->email ?? ''));
@@ -31,7 +31,14 @@ class ContributorAccess
         }
         $new = ! $user;
         $user ??= new User;
-        $user->forceFill(['name' => $contributor->nama, 'email' => $email, 'contributor_id' => $contributor->id, 'role' => $targetRole, 'is_active' => true]);
+        $activeFlag = $isActive ?? true;
+        $user->forceFill([
+            'name' => $contributor->nama,
+            'email' => $email,
+            'contributor_id' => $contributor->id,
+            'role' => $targetRole,
+            'is_active' => $activeFlag,
+        ]);
         if ($new) {
             $user->password = 'password';
         }
