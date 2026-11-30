@@ -1,3 +1,7 @@
+### [2026-11-30 21:37 WITA] — Antigravity: tambah proteksi kode akses PIN (123123) di halaman Riwayat Slip Gaji
+- `resources/views/panel/payslips.blade.php`, `public/assets/app.js`, `tests/Feature/ProfitPinTest.php`: Menambahkan layar kunci kode akses PIN (`POST /api/profit/verify-pin`) pada `dashboardData` (`/payslips`) sehingga setiap kali halaman dibuka atau di-refresh selalu meminta kode akses (`123123`) sebelum data slip gaji dimuat.
+- Validasi: `php artisan view:clear` & `ProfitPinTest` (3 tests, 11 assertions) lulus 100%. State IDLE.
+
 ### [2026-11-28 20:33 WITA] — Antigravity: tambah proteksi PIN (123123) setiap buka halaman Reporting & Profit
 - `config/payroll.php`, `PayrollController`, `routes/web.php`, `profit.blade.php`, `app.js`, `public/build/*`, `ProfitPinTest`: Menambahkan verifikasi PIN server-side (`POST /api/profit/verify-pin`, default `123123` via `PROFIT_PAGE_PIN`) dan layar kunci PIN di `profitData` (`pinUnlocked = false` setiap halaman dibuka/refresh, tidak disimpan di storage/session).
 - Validasi: `npm run build`, `php artisan view:clear`, & `ProfitPinTest` (3 tests, 7 assertions) lulus 100%. State IDLE.

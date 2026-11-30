@@ -18,6 +18,11 @@ class ProfitPinTest extends TestCase
         $res->assertOk()
             ->assertSee('Akses Halaman Profit')
             ->assertDontSee('123123');
+
+        $payslipsRes = $this->actingAs($admin)->get('/payslips');
+        $payslipsRes->assertOk()
+            ->assertSee('Akses Riwayat Slip Gaji')
+            ->assertDontSee('123123');
     }
 
     public function test_admin_can_verify_correct_pin_and_wrong_pin_is_rejected(): void

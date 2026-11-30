@@ -43,7 +43,7 @@
 
             <!-- Right Header Controls -->
             <div class="flex items-center gap-3">
-                <a href="/create" class="bg-[#00B090] hover:bg-[#009B7E] text-white px-3.5 py-2 rounded-xl text-xs md:text-sm font-semibold transition shadow-sm flex items-center gap-2">
+                <a x-show="pinUnlocked" href="/create" class="bg-[#00B090] hover:bg-[#009B7E] text-white px-3.5 py-2 rounded-xl text-xs md:text-sm font-semibold transition shadow-sm flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                     <span class="hidden sm:inline">Buat Slip Manual</span>
                 </a>
@@ -52,6 +52,42 @@
             </div>
         </header>
 
+        <div x-show="!pinUnlocked" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+            <div class="bg-white border border-slate-200/90 rounded-3xl shadow-xl w-full max-w-sm p-6 sm:p-7 text-center space-y-5">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-[#00B090] border border-emerald-200 flex items-center justify-center mx-auto">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Akses Riwayat Slip Gaji</h2>
+                    <p class="text-xs text-slate-500 mt-1">Masukkan kode akses keamanan untuk membuka riwayat slip gaji & rekap payroll.</p>
+                </div>
+                <form @submit.prevent="verifyPin()" class="space-y-3 text-left">
+                    <div>
+                        <label for="payslips-pin-input" class="sr-only">Kode Akses</label>
+                        <input id="payslips-pin-input"
+                               x-ref="payslipsPinInput"
+                               x-model="pinInput"
+                               type="password"
+                               inputmode="numeric"
+                               autocomplete="off"
+                               maxlength="20"
+                               required
+                               placeholder="Masukkan Kode Akses"
+                               class="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50 text-center text-base font-mono font-bold tracking-[0.35em] text-slate-900 focus:outline-none focus:bg-white focus:border-[#00B090] focus:ring-2 focus:ring-[#00B090]/20">
+                    </div>
+                    <template x-if="pinError">
+                        <p class="text-xs font-semibold text-rose-600 text-center" x-text="pinError"></p>
+                    </template>
+                    <button type="submit"
+                            :disabled="pinVerifying"
+                            class="w-full h-11 rounded-xl bg-[#00B090] hover:bg-[#009B7E] text-white text-xs sm:text-sm font-bold transition shadow-sm disabled:opacity-50 cursor-pointer"
+                            x-text="pinVerifying ? 'Memverifikasi...' : 'Buka Riwayat Slip Gaji'"></button>
+                    <a href="/" class="block text-center text-xs font-semibold text-slate-400 hover:text-slate-700 pt-1">Kembali ke Dashboard</a>
+                </form>
+            </div>
+        </div>
+
+        <template x-if="pinUnlocked">
         <div class="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
             <div x-show="hasSlipConflicts" role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Ada slip ganda yang perlu ditinjau. Total THP belum dapat dipastikan sampai konflik selesai. Buka Slip Tersimpan, bandingkan bonus/carry-over, lalu pilih slip utama.</div>
@@ -631,6 +667,7 @@
             </div>
 
         </div>
+        </template>
     </main>
 
     <!-- ========================================================= -->
