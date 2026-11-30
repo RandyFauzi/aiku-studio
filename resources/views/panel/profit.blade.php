@@ -88,7 +88,7 @@
         </div>
 
         <template x-if="pinUnlocked">
-        <div class="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div class="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 pb-12 space-y-6" style="padding-bottom: 3rem;">
 
             <!-- Breadcrumb & Header Controls -->
             <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
@@ -603,42 +603,6 @@
                             </template>
                         </tbody>
                     </table>
-                </div>
-            </div>
-
-            <!-- Bottom Performance Insights -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-white border border-gray-200/80 p-4.5 rounded-2xl shadow-2xs flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-xl bg-purple-100 text-brand flex items-center justify-center font-bold text-base shrink-0">
-                        👑
-                    </div>
-                    <div>
-                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Top Profit Contributor</p>
-                        <h4 class="text-sm font-extrabold text-gray-900 mt-0.5" x-text="topContributor ? topContributor.name : '-'"></h4>
-                        <p class="text-xs text-brand font-semibold" x-text="topContributor ? 'Laba Studio: ' + formatRupiah(topContributor.profit) : ''"></p>
-                    </div>
-                </div>
-
-                <div class="bg-white border border-gray-200/80 p-4.5 rounded-2xl shadow-2xs flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-base shrink-0">
-                        ⚡
-                    </div>
-                    <div>
-                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">QC Approval Rate</p>
-                        <h4 class="text-sm font-extrabold text-emerald-700 mt-0.5" x-text="profitSummary.qcEfficiencyPct + '% Approved'"></h4>
-                        <p class="text-xs text-gray-500 font-medium" x-text="profitSummary.approvedHours + 'h dari ' + profitSummary.loggedHours + 'h logged'"></p>
-                    </div>
-                </div>
-
-                <div class="bg-white border border-gray-200/80 p-4.5 rounded-2xl shadow-2xs flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-base shrink-0">
-                        🎯
-                    </div>
-                    <div>
-                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Target Efisiensi Studio</p>
-                        <h4 class="text-sm font-extrabold text-indigo-900 mt-0.5">Sehat & Menguntungkan</h4>
-                        <p class="text-xs text-indigo-600 font-medium" x-text="'Net Margin: ' + profitSummary.profitMarginPct + '%'"></p>
-                    </div>
                 </div>
             </div>
 

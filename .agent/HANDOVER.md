@@ -1,3 +1,7 @@
+### [2026-11-30 21:40 WITA] — Antigravity: kosongkan 3 kartu ringkasan paling bawah di Reporting & Profit
+- `resources/views/panel/profit.blade.php`: Menghapus 3 kartu ringkasan paling bawah (`Bottom Performance Insights`: Top Profit Contributor, QC Approval Rate, Target Efisiensi Studio) serta memberi `padding-bottom: 3rem` (`pb-12`) agar bagian bawah halaman tetap lega.
+- Validasi: `php artisan view:clear` sukses. State IDLE.
+
 ### [2026-11-30 21:37 WITA] — Antigravity: tambah proteksi kode akses PIN (123123) di halaman Riwayat Slip Gaji
 - `resources/views/panel/payslips.blade.php`, `public/assets/app.js`, `tests/Feature/ProfitPinTest.php`: Menambahkan layar kunci kode akses PIN (`POST /api/profit/verify-pin`) pada `dashboardData` (`/payslips`) sehingga setiap kali halaman dibuka atau di-refresh selalu meminta kode akses (`123123`) sebelum data slip gaji dimuat.
 - Validasi: `php artisan view:clear` & `ProfitPinTest` (3 tests, 11 assertions) lulus 100%. State IDLE.
