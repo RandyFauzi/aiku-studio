@@ -1,3 +1,7 @@
+### [2026-12-01 10:17 WITA] — Antigravity: ganti Pilihan Cepat filter tanggal menjadi 5 preset (termasuk Periode 1 & 2)
+- `resources/views/panel/recordings.blade.php`: Mengganti `PILIHAN CEPAT` pada date picker menjadi `Hari ini`, `Kemarin`, `Bulan Ini`, `Periode 1 (1-15)`, dan `Periode 2 (16-Akhir bulan)` serta memperbarui `applyDatePreset()` agar parsing tanggal WITA timezone-safe (`new Date(yNum, mNum - 1, dNum)`).
+- Validasi: `php artisan view:clear` sukses. State IDLE.
+
 ### [2026-11-30 23:01 WITA] — Antigravity: tambah toggle Aktif/Nonaktif login user di Edit Contributor tanpa hapus data worker
 - `ContributorAccess`, `ContributorController`, `contributors.blade.php`, `app.js`, `public/build/*`, `ContributorRoleManagementTest`: Menambahkan parameter `?bool $isActive` pada `ContributorAccess::sync()`, validasi `login_enabled` (termasuk larangan menonaktifkan akun sendiri) pada `ContributorController`, toggle **Status Akun Login** di modal Edit Contributor serta badge status di tabel, dan perbaikan error handling `saveContributor()` di `app.js`.
 - Validasi: `npm run build`, `php artisan view:clear`, & `ContributorRoleManagementTest` lulus 100%. State IDLE.

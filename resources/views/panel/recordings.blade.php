@@ -556,12 +556,12 @@
                             <!-- Presets Quick Bar -->
                             <div class="flex items-center gap-1.5 flex-wrap pb-3 mb-4 border-b border-slate-100">
                                 <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 whitespace-nowrap">Pilihan Cepat:</span>
-                                <button type="button" @click="selectDatePreset('today')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition" :class="filters.datePreset === 'today' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">Hari Ini</button>
-                                <button type="button" @click="selectDatePreset('yesterday')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition" :class="filters.datePreset === 'yesterday' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">Kemarin</button>
-                                <button type="button" @click="selectDatePreset('last7')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition" :class="filters.datePreset === 'last7' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">7 Hari Terakhir</button>
-                                <button type="button" @click="selectDatePreset('last30')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition" :class="filters.datePreset === 'last30' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">30 Hari Terakhir</button>
-                                <button type="button" @click="selectDatePreset('thisMonth')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition" :class="filters.datePreset === 'thisMonth' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">Bulan Ini</button>
-                                <button type="button" @click="clearDateFilter(); datePickerOpen = false" class="ml-auto px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">Semua (Reset)</button>
+                                <button type="button" @click="selectDatePreset('today')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer" :class="filters.datePreset === 'today' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">Hari ini</button>
+                                <button type="button" @click="selectDatePreset('yesterday')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer" :class="filters.datePreset === 'yesterday' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">Kemarin</button>
+                                <button type="button" @click="selectDatePreset('thisMonth')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer" :class="filters.datePreset === 'thisMonth' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">Bulan Ini</button>
+                                <button type="button" @click="selectDatePreset('period1')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer" :class="filters.datePreset === 'period1' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">Periode 1 (1-15)</button>
+                                <button type="button" @click="selectDatePreset('period2')" class="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer" :class="filters.datePreset === 'period2' ? 'bg-[#00B090] text-white shadow-2xs font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'">Periode 2 (16-Akhir bulan)</button>
+                                <button type="button" @click="clearDateFilter(); datePickerOpen = false" class="ml-auto px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">Semua (Reset)</button>
                             </div>
 
                             <!-- Dual-Month Calendars Grid -->
@@ -3192,7 +3192,8 @@
                         return `${year}-${month}-${day}`;
                     };
 
-                    const today = new Date(witaString);
+                    const [yNum, mNum, dNum] = witaString.split('-').map(Number);
+                    const today = new Date(yNum, mNum - 1, dNum);
 
                     if (this.filters.datePreset === 'all') {
                         this.filters.startDate = '';
@@ -3205,20 +3206,21 @@
                         y.setDate(y.getDate() - 1);
                         this.filters.startDate = toYMD(y);
                         this.filters.endDate = toYMD(y);
-                    } else if (this.filters.datePreset === 'last7') {
-                        const past = new Date(today);
-                        past.setDate(past.getDate() - 6);
-                        this.filters.startDate = toYMD(past);
-                        this.filters.endDate = toYMD(today);
-                    } else if (this.filters.datePreset === 'last30') {
-                        const past = new Date(today);
-                        past.setDate(past.getDate() - 29);
-                        this.filters.startDate = toYMD(past);
-                        this.filters.endDate = toYMD(today);
                     } else if (this.filters.datePreset === 'thisMonth') {
-                        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+                        const firstDay = new Date(yNum, mNum - 1, 1);
+                        const lastDay = new Date(yNum, mNum, 0);
                         this.filters.startDate = toYMD(firstDay);
-                        this.filters.endDate = toYMD(today);
+                        this.filters.endDate = toYMD(lastDay);
+                    } else if (this.filters.datePreset === 'period1') {
+                        const firstDay = new Date(yNum, mNum - 1, 1);
+                        const midDay = new Date(yNum, mNum - 1, 15);
+                        this.filters.startDate = toYMD(firstDay);
+                        this.filters.endDate = toYMD(midDay);
+                    } else if (this.filters.datePreset === 'period2') {
+                        const startDay = new Date(yNum, mNum - 1, 16);
+                        const lastDay = new Date(yNum, mNum, 0);
+                        this.filters.startDate = toYMD(startDay);
+                        this.filters.endDate = toYMD(lastDay);
                     } else if (this.filters.datePreset === 'custom') {
                         return;
                     }
