@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Contributor;
 use App\Models\Payslip;
+use App\Models\StudioRecording;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -111,5 +113,48 @@ class ContributorPayslipTest extends TestCase
         // Other worker live slip -> 403 Forbidden
         $this->actingAs($user)->get('/slip/live/Other Worker')
             ->assertForbidden();
+    }
+
+    public function test_contributor_can_view_current_period_estimated_salary_based_on_approved_hours(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-01 12:00:00', 'Asia/Makassar'));
+        try {
+            $user = $this->contributorUser('Aufa Anugraha', 'aufa@example.com');
+
+            // 90 menit approved (1.5 jam) di periode berjalan 16 Nov - 15 Des 2026 -> Rp 75.000
+            StudioRecording::create([
+                'record_id' => 'rec_aufa_1',
+                'participant_email' => 'hp1@kamerakitaid.site',
+                'assigned_worker_name' => 'Aufa Anugraha',
+                'recorded_at' => CarbonImmutable::parse('2026-12-01 10:00:00', 'Asia/Makassar')->setTimezone('UTC'),
+                'duration_sec' => 7200,
+                'duration_min' => 120,
+                'billable_min' => 90,
+            ]);
+
+            // Rekaman worker lain tidak ikut terhitung
+            StudioRecording::create([
+                'record_id' => 'rec_other_1',
+                'participant_email' => 'hp2@kamerakitaid.site',
+                'assigned_worker_name' => 'Worker Lain',
+                'recorded_at' => CarbonImmutable::parse('2026-12-01 10:00:00', 'Asia/Makassar')->setTimezone('UTC'),
+                'duration_sec' => 3600,
+                'duration_min' => 60,
+                'billable_min' => 60,
+            ]);
+
+            $res = $this->actingAs($user)->getJson('/api/me/payslips');
+            $res->assertOk()
+                ->assertJsonPath('current_earnings.period_id', '2026-11-16_2026-12-15')
+                ->assertJsonPath('current_earnings.approved_hours', 1.5)
+                ->assertJsonPath('current_earnings.tasks', 1)
+                ->assertJsonPath('current_earnings.estimated_salary_idr', 75000);
+
+            $this->actingAs($user)->get('/me/profil')
+                ->assertOk()
+                ->assertSee('Estimasi Gaji Saat Ini (Approved)');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
     }
 }

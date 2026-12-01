@@ -26,6 +26,74 @@
         </div>
     </section>
 
+    <!-- Current Period Estimated Salary Card (Green Modern Card) -->
+    <section class="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 p-6 text-white shadow-lg shadow-emerald-900/15 border border-emerald-500/40"
+             x-data="{
+                 loading: true,
+                 hideSalary: false,
+                 earnings: {
+                     period_name: 'Periode Berjalan',
+                     approved_hours: 0,
+                     logged_hours: 0,
+                     tasks: 0,
+                     hourly_rate_idr: 50000,
+                     estimated_salary_idr: 0
+                 },
+                 async init() {
+                     try {
+                         const res = await fetch('/api/me/payslips', { headers: { Accept: 'application/json' } });
+                         if (res.ok) {
+                             const data = await res.json();
+                             if (data?.current_earnings) this.earnings = data.current_earnings;
+                         }
+                     } catch (e) {
+                     } finally {
+                         this.loading = false;
+                     }
+                 },
+                 formatRupiah(v) {
+                     return 'Rp ' + Math.round(Number(v) || 0).toLocaleString('id-ID');
+                 }
+             }">
+        <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+        <div class="absolute -left-8 -bottom-10 w-32 h-32 rounded-full bg-lime-300/15 blur-2xl pointer-events-none"></div>
+
+        <div class="relative flex items-start justify-between gap-3">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-100/90 block">Estimasi Gaji Saat Ini (Approved)</span>
+                <span class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-emerald-50 border border-white/20 backdrop-blur-xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-lime-300 animate-pulse"></span>
+                    <span x-text="earnings.period_name"></span>
+                </span>
+            </div>
+            <button type="button"
+                    @click="hideSalary = !hideSalary"
+                    class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                    :title="hideSalary ? 'Tampilkan nominal' : 'Sembunyikan nominal'"
+                    aria-label="Tampilkan atau sembunyikan nominal gaji">
+                <svg x-show="!hideSalary" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                <svg x-show="hideSalary" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M3 3l18 18"/></svg>
+            </button>
+        </div>
+
+        <div class="relative mt-4">
+            <div class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-white"
+                 x-text="loading ? 'Memuat…' : (hideSalary ? 'Rp ••••••••' : formatRupiah(earnings.estimated_salary_idr))"></div>
+            <p class="text-xs text-emerald-100/90 mt-1.5 font-medium">
+                <strong class="text-white font-bold" x-text="earnings.approved_hours + ' jam'"></strong> billable approved
+                <span class="mx-1 opacity-60">•</span>
+                <span x-text="earnings.tasks + ' task'"></span>
+                <span class="mx-1 opacity-60">•</span>
+                <span x-text="formatRupiah(earnings.hourly_rate_idr) + '/jam'"></span>
+            </p>
+        </div>
+
+        <div class="relative mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between gap-2 text-xs">
+            <span class="text-emerald-100/85">Berdasarkan rekaman Approved periode berjalan</span>
+            <a href="/me/slip" class="font-bold text-lime-200 hover:text-white whitespace-nowrap transition">Arsip slip ↗</a>
+        </div>
+    </section>
+
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="rounded-[28px] bg-white p-5 border border-slate-100 shadow-2xs">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PayrollStatus;
 use App\Models\Payslip;
+use App\Models\StudioRecording;
 use App\Services\PayrollCalculator;
 use App\Services\PayrollFiles;
 use App\Services\PayrollPaymentStatus;
@@ -29,12 +30,36 @@ class PayslipController extends Controller
         abort_unless(app(WorkerSlipArchive::class)->canView($request->user(), $slip), 403, 'Slip ini belum tersedia dalam arsip Anda.');
     }
 
-    public function mine(Request $request, WorkerSlipArchive $archive)
+    public function mine(Request $request, WorkerSlipArchive $archive, PayrollPeriod $periodResolver)
     {
         abort_unless($request->user()->role === 'contributor', 403);
-        $slips = $archive->forUser($request->user());
-        return response()->json(['slips' => $slips->map(fn ($slip) => $slip->only(['id', 'employee_name', 'period', 'total_thp', 'status', 'created_at']))])
-            ->header('Cache-Control', 'private, no-store');
+        $user = $request->user();
+        $slips = $archive->forUser($user);
+        $period = $periodResolver->cutoff();
+        $workerName = trim((string) ($user->contributor?->nama ?? $user->name));
+
+        $agg = StudioRecording::query()
+            ->whereBetween('recorded_at', [$period['startUtc'], $period['endUtc']])
+            ->where('assigned_worker_name', $workerName)
+            ->selectRaw('COUNT(*) as tasks, COALESCE(SUM(billable_min), 0) as billable_min, COALESCE(SUM(duration_min), 0) as duration_min')
+            ->first();
+
+        $approvedMin = (float) ($agg->billable_min ?? 0);
+        $loggedMin = (float) ($agg->duration_min ?? 0);
+        $hourlyRate = (int) config('payroll.hourly_rate', 50000);
+
+        return response()->json([
+            'slips' => $slips->map(fn ($slip) => $slip->only(['id', 'employee_name', 'period', 'total_thp', 'status', 'created_at'])),
+            'current_earnings' => [
+                'period_id' => $period['id'],
+                'period_name' => $period['name'],
+                'approved_hours' => round($approvedMin / 60, 2),
+                'logged_hours' => round($loggedMin / 60, 2),
+                'tasks' => (int) ($agg->tasks ?? 0),
+                'hourly_rate_idr' => $hourlyRate,
+                'estimated_salary_idr' => (int) round(($approvedMin / 60) * $hourlyRate),
+            ],
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function index(PayslipWriter $writer)

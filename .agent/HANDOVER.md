@@ -1,3 +1,7 @@
+### [2026-12-01 14:58 WITA] — Antigravity: tambah card hijau estimasi gaji periode berjalan di profil worker
+- `PayslipController::mine()`, `portal/profile.blade.php`, `public/build/*`, `ContributorPayslipTest`: Menambahkan kalkulasi `current_earnings` berbasis `billable_min` (Approved) untuk periode cut-off berjalan pada `/api/me/payslips` serta card hijau modern dengan toggle sembunyikan nominal di `/me/profil`.
+- Validasi: `npm run build`, `php artisan view:clear`, & `ContributorPayslipTest` lulus 100%. State IDLE.
+
 ### [2026-12-01 10:17 WITA] — Antigravity: ganti Pilihan Cepat filter tanggal menjadi 5 preset (termasuk Periode 1 & 2)
 - `resources/views/panel/recordings.blade.php`: Mengganti `PILIHAN CEPAT` pada date picker menjadi `Hari ini`, `Kemarin`, `Bulan Ini`, `Periode 1 (1-15)`, dan `Periode 2 (16-Akhir bulan)` serta memperbarui `applyDatePreset()` agar parsing tanggal WITA timezone-safe (`new Date(yNum, mNum - 1, dNum)`).
 - Validasi: `php artisan view:clear` sukses. State IDLE.
