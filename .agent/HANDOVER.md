@@ -1,3 +1,7 @@
+### [2026-12-04 19:38 WITA] — Codex: tampilkan durasi approved di profil kontributor
+- Kartu profil menampilkan jam dan menit approved periode berjalan. Hapus nominal estimasi dan tarif dari respons periode berjalan.
+- Verifikasi: 4 tes ContributorPayslipTest lulus, pemeriksaan format kartu lulus, dan build Vite berhasil.
+
 ### [2026-12-01 14:58 WITA] — Antigravity: tambah card hijau estimasi gaji periode berjalan di profil worker
 - `PayslipController::mine()`, `portal/profile.blade.php`, `public/build/*`, `ContributorPayslipTest`: Menambahkan kalkulasi `current_earnings` berbasis `billable_min` (Approved) untuk periode cut-off berjalan pada `/api/me/payslips` serta card hijau modern dengan toggle sembunyikan nominal di `/me/profil`.
 - Validasi: `npm run build`, `php artisan view:clear`, & `ContributorPayslipTest` lulus 100%. State IDLE.

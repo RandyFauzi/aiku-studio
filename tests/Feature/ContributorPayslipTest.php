@@ -115,13 +115,13 @@ class ContributorPayslipTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_contributor_can_view_current_period_estimated_salary_based_on_approved_hours(): void
+    public function test_contributor_can_view_current_period_approved_duration(): void
     {
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-01 12:00:00', 'Asia/Makassar'));
         try {
             $user = $this->contributorUser('Aufa Anugraha', 'aufa@example.com');
 
-            // 90 menit approved (1.5 jam) di periode berjalan 16 Nov - 15 Des 2026 -> Rp 75.000
+            // 90 menit approved di periode berjalan 16 Nov - 15 Des 2026.
             StudioRecording::create([
                 'record_id' => 'rec_aufa_1',
                 'participant_email' => 'hp1@kamerakitaid.site',
@@ -145,14 +145,19 @@ class ContributorPayslipTest extends TestCase
 
             $res = $this->actingAs($user)->getJson('/api/me/payslips');
             $res->assertOk()
-                ->assertJsonPath('current_earnings.period_id', '2026-11-16_2026-12-15')
-                ->assertJsonPath('current_earnings.approved_hours', 1.5)
-                ->assertJsonPath('current_earnings.tasks', 1)
-                ->assertJsonPath('current_earnings.estimated_salary_idr', 75000);
+                ->assertExactJson([
+                    'slips' => [],
+                    'current_duration' => [
+                        'period_id' => '2026-11-16_2026-12-15',
+                        'period_name' => '16 Nov 2026 - 15 Des 2026',
+                        'approved_minutes' => 90,
+                    ],
+                ]);
 
             $this->actingAs($user)->get('/me/profil')
                 ->assertOk()
-                ->assertSee('Estimasi Gaji Saat Ini (Approved)');
+                ->assertSee('Total Durasi Rekaman Approved')
+                ->assertDontSee('Estimasi Gaji Saat Ini');
         } finally {
             CarbonImmutable::setTestNow();
         }
