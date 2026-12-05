@@ -29,6 +29,7 @@ use App\Mcp\Tools\ListPayslipsTool;
 use App\Mcp\Tools\ListRecordingsTool;
 use App\Mcp\Tools\ListStudioDevicesTool;
 use App\Mcp\Tools\ListTaskTranslationsTool;
+use App\Mcp\Tools\ReadTool;
 use Laravel\Mcp\Server;
 
 class AikuServer extends Server
@@ -73,6 +74,16 @@ class AikuServer extends Server
         GetDataAuditSummaryTool::class,
         ListMcpAuditLogsTool::class,
     ];
+
+    protected function boot(): void
+    {
+        if (request()->attributes->get('mcp_oauth')) {
+            $this->tools = array_values(array_filter(
+                $this->tools,
+                static fn (string $tool): bool => is_subclass_of($tool, ReadTool::class),
+            ));
+        }
+    }
 
     protected array $resources = [
         PayrollRulesResource::class,

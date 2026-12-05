@@ -1,3 +1,7 @@
+### [2026-12-05 WITA] — Codex: OAuth MCP ChatGPT
+- Tambah discovery OAuth, Passport PKCE S256, registrasi manual, scope baca dan validasi resource. Token akm_ tetap dapat dipakai.
+- MCP 10 tes lulus. Suite 260/264, empat kegagalan terkonfirmasi pada baseline. Lint, route, Blade dan Graphify terisolasi lulus. Panduan di docs/MCP_OAUTH.md. Belum deploy.
+
 ### [2026-12-04 19:38 WITA] — Codex: tampilkan durasi approved di profil kontributor
 - Kartu profil menampilkan jam dan menit approved periode berjalan. Hapus nominal estimasi dan tarif dari respons periode berjalan.
 - Verifikasi: 4 tes ContributorPayslipTest lulus, pemeriksaan format kartu lulus, dan build Vite berhasil.

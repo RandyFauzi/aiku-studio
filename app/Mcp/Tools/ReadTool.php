@@ -21,6 +21,11 @@ abstract class ReadTool extends Tool
 {
     protected const ABILITY = 'context';
 
+    public function annotations(): array
+    {
+        return [...parent::annotations(), 'readOnlyHint' => true, 'idempotentHint' => true];
+    }
+
     public function shouldRegister(): bool
     {
         return app(McpAccess::class)->allows(static::ABILITY);

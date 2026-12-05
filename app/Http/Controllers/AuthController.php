@@ -36,6 +36,9 @@ class AuthController extends Controller
                 $request->session()->regenerate();
 
                 $home = $request->user()->homePath();
+                if (parse_url($request->session()->get('url.intended', ''), PHP_URL_PATH) === '/oauth/authorize') {
+                    return redirect()->intended($home);
+                }
 
                 return $home === '/' ? redirect()->intended('/') : redirect($home);
             }
@@ -49,6 +52,9 @@ class AuthController extends Controller
                 $request->session()->regenerate();
 
                 $home = $request->user()->homePath();
+                if (parse_url($request->session()->get('url.intended', ''), PHP_URL_PATH) === '/oauth/authorize') {
+                    return redirect()->intended($home);
+                }
 
                 return $home === '/' ? redirect()->intended('/') : redirect($home);
             }

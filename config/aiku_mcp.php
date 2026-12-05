@@ -3,6 +3,8 @@
 return [
     'enabled' => (bool) env('AIKU_MCP_ENABLED', true),
 
+    'oauth_client_id' => env('AIKU_MCP_OAUTH_CLIENT_ID'),
+
     'token_prefix' => 'akm_',
 
     'rate_limit' => env('AIKU_MCP_RATE_LIMIT', '120,1'),
