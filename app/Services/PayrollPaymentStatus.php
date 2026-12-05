@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PayrollStatus;
 use App\Models\Payslip;
+use Illuminate\Validation\ValidationException;
 
 class PayrollPaymentStatus
 {
@@ -14,6 +15,15 @@ class PayrollPaymentStatus
         $writer->lock($worker);
         $period = $writer->period($period);
         $slip = $writer->unique($worker, $period);
+        try {
+            $range = app(PayrollPeriod::class)->resolve(['period' => $period]);
+        } catch (ValidationException) {
+            $range = null;
+        }
+        if ($range) {
+            app(PayrollClosing::class)->assertFinancialRange($range, (bool) $slip?->payroll_cycle_id);
+        }
+
         if ($slip && $freezeLive && $status === 'sudah' && ! $slip->is_locked && $slip->status !== 'sudah') {
             // The live table finalizes the estimate shown there. Saved-slip actions finalize its snapshot.
             $range = app(PayrollPeriod::class)->resolve(['period' => $period]);
@@ -34,6 +44,6 @@ class PayrollPaymentStatus
         PayrollStatus::updateOrCreate(['worker_name' => trim($worker), 'period' => $period],
             array_filter(['status' => $status, 'notes' => $notes], fn ($value) => $value !== null));
         // Returning payment state to "belum" unlocks the slip so admin can revise it.
-        if ($slip) $slip->update(['status' => $status, 'is_locked' => ($status === 'sudah')]);
+        if ($slip) $slip->update(['status' => $status, 'is_locked' => ($status === 'sudah' || $slip->payroll_cycle_id !== null)]);
     }
 }

@@ -8,6 +8,7 @@ use App\Models\InvestorPayout;
 use App\Models\StudioDevice;
 use App\Models\User;
 use App\Services\InvestorProfitService;
+use App\Services\PayrollClosing;
 use App\Services\PayrollPeriod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -288,27 +289,33 @@ class InvestorController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $period = $resolver->resolve(['periodId' => $data['period_id']]);
-        $summary = $service->summaryForPeriod($period);
-        $row = collect($summary['investors'])->firstWhere('id', $investor->id);
+        $payout = DB::transaction(function () use ($data, $investor, $resolver, $service) {
+            PayrollClosing::lockLedger();
+            $period = $resolver->resolve(['periodId' => $data['period_id']]);
+            app(PayrollClosing::class)->assertFinancialRange($period, true);
+            $summary = $service->summaryForPeriod($period);
+            $row = collect($summary['investors'])->firstWhere('id', $investor->id);
 
-        $payout = InvestorPayout::updateOrCreate(
-            ['investor_id' => $investor->id, 'period_id' => $period['id']],
-            [
-                'period_name' => $period['name'],
-                'total_billable_hours' => $row['billable_hours'] ?? 0,
-                'total_amount_idr' => $row['profit_idr'] ?? 0,
-                'status' => $data['status'],
-                'paid_at' => $data['status'] === 'paid' ? now() : null,
-                'notes' => $data['notes'] ?? null,
-            ]
-        );
+            abort_if(! empty($period['closed']) && ! $row, 422, 'Investor tidak tercatat saat periode ditutup.');
+
+            return InvestorPayout::updateOrCreate(
+                ['investor_id' => $investor->id, 'period_id' => $period['id']],
+                [
+                    'period_name' => $period['name'],
+                    'total_billable_hours' => $row['billable_hours'] ?? 0,
+                    'total_amount_idr' => $row['profit_idr'] ?? 0,
+                    'status' => $data['status'],
+                    'paid_at' => $data['status'] === 'paid' ? now() : null,
+                    'notes' => $data['notes'] ?? null,
+                ]
+            );
+        }, 3);
 
         return response()->json([
             'success' => true,
             'payout' => $payout,
             'message' => $data['status'] === 'paid'
-                ? "Bagi hasil {$investor->name} untuk {$period['name']} ditandai Sudah Dibayar."
+                ? "Bagi hasil {$investor->name} untuk {$payout->period_name} ditandai Sudah Dibayar."
                 : "Status bagi hasil {$investor->name} dikembalikan ke Pending.",
         ]);
     }

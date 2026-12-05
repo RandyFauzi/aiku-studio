@@ -26,11 +26,16 @@ class ShiftPatterns
         return 'shift_period_'.$period['id'];
     }
 
-    public function read(array $period): array
+    public function read(array $period, ?CarbonImmutable $date = null): array
     {
         $saved = ShiftSetting::where('setting_key', $this->key($period))->value('setting_value');
 
-        return ['config' => $saved['config'] ?? $this->legacy(), 'revision' => $saved['revision'] ?? 0, 'inherited' => $saved === null];
+        $base = app(PayrollPeriod::class)->defaultCutoff($date ?? CarbonImmutable::parse($period['startDate'], 'Asia/Makassar'));
+        $fallback = $saved === null && $base['id'] !== $period['id']
+            ? ShiftSetting::where('setting_key', $this->key($base))->value('setting_value')
+            : null;
+
+        return ['config' => $saved['config'] ?? $fallback['config'] ?? $this->legacy(), 'revision' => $saved['revision'] ?? 0, 'inherited' => $saved === null];
     }
 
     public function legacy(): array

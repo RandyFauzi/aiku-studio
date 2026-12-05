@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PayrollCycle;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -9,6 +10,33 @@ use Illuminate\Validation\ValidationException;
 class PayrollPeriod
 {
     private const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    public function cutoff(?CarbonImmutable $date = null): array
+    {
+        $day = ($date ?? CarbonImmutable::now())->setTimezone('Asia/Makassar')->toDateString();
+        $cycle = PayrollCycle::query()->select('id', 'start_date', 'end_date', 'closed_at')
+            ->where('start_date', '<=', $day)->where('end_date', '>=', $day)
+            ->orderByDesc('start_date')->first();
+
+        return $cycle ? $this->cycleRange($cycle) : $this->defaultCutoff($date);
+    }
+
+    public function cycleRange(PayrollCycle $cycle): array
+    {
+        return $this->range($cycle->start_date, $cycle->end_date) + [
+            'cycleId' => $cycle->id,
+            'closed' => $cycle->closed_at !== null,
+        ];
+    }
+
+    private function savedRange(string $start, string $end): array
+    {
+        $range = $this->range($start, $end);
+        $cycle = PayrollCycle::query()->select('id', 'start_date', 'end_date', 'closed_at')
+            ->where('start_date', $start)->where('end_date', $end)->first();
+
+        return $cycle ? $this->cycleRange($cycle) : $range;
+    }
 
     /**
      * Menghitung periode cut-off resmi untuk tanggal tertentu (WITA).
@@ -18,7 +46,7 @@ class PayrollPeriod
      * 2. Siklus Transisi (22 Okt 2026 s/d 15 Nov 2026): 22 Okt 2026 s/d 15 Nov 2026.
      * 3. Siklus Baru (Mulai 16 Nov 2026 dst): Tanggal 16 s/d 15 bulan berikutnya.
      */
-    public function cutoff(?CarbonImmutable $date = null): array
+    public function defaultCutoff(?CarbonImmutable $date = null): array
     {
         $date = ($date ?? CarbonImmutable::now())->setTimezone('Asia/Makassar');
         $dateStr = $date->toDateString();
@@ -90,7 +118,7 @@ class PayrollPeriod
         ];
     }
 
-    public function resolve(array $input): array
+    public function resolve(array $input, bool $lookupCycle = true): array
     {
         $input = Validator::make($input, [
             'period' => 'sometimes|nullable|string|max:255',
@@ -98,10 +126,11 @@ class PayrollPeriod
             'startDate' => 'required_with:endDate|nullable|date_format:Y-m-d',
             'endDate' => 'required_with:startDate|nullable|date_format:Y-m-d',
         ])->validate();
+        $range = $lookupCycle ? $this->savedRange(...) : $this->range(...);
         $name = $input['period'] ?? '';
         $id = $input['periodId'] ?? '';
         if (! empty($input['startDate']) && ! empty($input['endDate'])) {
-            return $this->range($input['startDate'], $input['endDate']);
+            return $range($input['startDate'], $input['endDate']);
         }
         if ($id === 'training_2026' || str_contains(strtolower($name), 'training')) {
             return array_replace($this->range('2026-09-18', '2026-09-20'), [
@@ -109,7 +138,7 @@ class PayrollPeriod
             ]);
         }
         if (preg_match('/^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/', $id, $m)) {
-            return $this->range($m[1], $m[2]);
+            return $range($m[1], $m[2]);
         }
         if (preg_match('/(\d{1,2})\s+([A-Za-z]+)(?:\s+(\d{4}))?\s*[-–]\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/', $name, $m)) {
             $months = ['jan' => 1, 'feb' => 2, 'mar' => 3, 'apr' => 4, 'mei' => 5, 'may' => 5, 'jun' => 6, 'jul' => 7, 'agu' => 8, 'aug' => 8, 'sep' => 9, 'okt' => 10, 'oct' => 10, 'nov' => 11, 'des' => 12, 'dec' => 12];
@@ -118,7 +147,7 @@ class PayrollPeriod
             if ($sm && $em) {
                 $sy = ($m[3] ?? '') !== '' ? (int) $m[3] : (int) $m[6] - ($sm > $em ? 1 : 0);
 
-                return $this->range(sprintf('%04d-%02d-%02d', $sy, $sm, $m[1]), sprintf('%04d-%02d-%02d', $m[6], $em, $m[4]));
+                return $range(sprintf('%04d-%02d-%02d', $sy, $sm, $m[1]), sprintf('%04d-%02d-%02d', $m[6], $em, $m[4]));
             }
         }
         if ($id !== '' || $name !== '') {

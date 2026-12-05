@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PayrollCycle;
 use App\Models\PayrollStatus;
 use App\Models\Payslip;
 use App\Models\StudioRecording;
@@ -11,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 class PayrollCalculator
 {
+    private array $closedAssignments = [];
+
     public function recordings(array $period, ?string $worker = null): Builder
     {
         return StudioRecording::query()->whereBetween('recorded_at', [$period['startUtc'], $period['endUtc']])
@@ -61,7 +64,7 @@ class PayrollCalculator
     public function evidence(array $period, string $worker): array
     {
         $days = [];
-        foreach ($this->recordings($period, $worker)->orderByDesc('recorded_at')->get() as $r) {
+        foreach ($this->recordings($period, $worker)->orderByDesc('recorded_at')->orderBy('record_id')->get() as $r) {
             $local = CarbonImmutable::parse($r->getRawOriginal('recorded_at'), 'UTC')->setTimezone('Asia/Makassar');
             $date = $local->toDateString();
             $days[$date] ??= ['date' => $date, 'approved_mins' => 0, 'rejected_mins' => 0, 'pending_mins' => 0, 'total_video_mins' => 0, 'tasks' => []];
@@ -80,6 +83,9 @@ class PayrollCalculator
     public function liveSlip(array $period, string $worker): array
     {
         $slip = app(PayslipWriter::class)->unique($worker, $period['name']);
+        if (! empty($period['closed'])) {
+            abort_unless((int) $slip?->payroll_cycle_id === (int) $period['cycleId'], 404, 'Pekerja tidak memiliki slip saat buku ditutup.');
+        }
         if ($slip && ($slip->is_locked || $slip->status === 'sudah')) return $this->displaySlip($slip);
         return array_merge($this->calculate($this->evidence($period, $worker), $slip?->bonus ?? 0,
             $slip?->pending_carry_over_amount ?? 0, $slip?->pending_carry_over_data), [
@@ -98,10 +104,31 @@ class PayrollCalculator
 
     public function summary(array $period): array
     {
+        if (! empty($period['closed'])) {
+            $snapshot = PayrollCycle::findOrFail($period['cycleId'])->payroll_snapshot;
+            $slips = Payslip::where('payroll_cycle_id', $period['cycleId'])->get()->keyBy('employee_name');
+            unset($snapshot['record_owners']);
+            $snapshot['period'] = $period;
+            $paid = 0;
+            foreach ($snapshot['workers'] as &$worker) {
+                $slip = $slips[$worker['worker_name']];
+                $worker['status'] = $slip->status;
+                $worker['is_locked'] = true;
+                $worker['slip_id'] = $slip->id;
+                $worker['has_slip'] = true;
+                $paid += (int) ($slip->status === 'sudah');
+            }
+            unset($worker);
+            $snapshot['stats']['totalSudah'] = $paid;
+            $snapshot['stats']['totalBelum'] = count($slips) - $paid;
+
+            return $snapshot;
+        }
+
         $groups = $this->recordings($period)->whereNotNull('assigned_worker_name')->whereRaw("TRIM(assigned_worker_name) != ''")
             ->whereNotIn('assigned_worker_name', ['???', '?', '-', 'Unknown', 'null', 'undefined'])
             ->selectRaw('assigned_worker_name, COUNT(*) as total_tasks, SUM(duration_min) as duration, SUM(billable_min) as approved, SUM(rejected_min) as rejected, SUM(pending_min) as pending')
-            ->groupBy('assigned_worker_name')->orderByDesc('approved')->get();
+            ->groupBy('assigned_worker_name')->orderByDesc('approved')->orderBy('assigned_worker_name')->get();
         $writer = app(PayslipWriter::class);
         $slips = Payslip::whereNull('superseded_by_id')
             ->select(['id', 'employee_name', 'period', 'pending_carry_over_amount', 'status', 'is_locked', 'total_approved_hours', 'bonus', 'total_thp'])
@@ -200,11 +227,21 @@ class PayrollCalculator
                 }
             }
         }
+        $cycles = PayrollCycle::whereNotNull('closed_at')->where('end_date', '<', $period['startDate'])
+            ->orderBy('end_date')->get(['id', 'start_date', 'end_date', 'closed_at'])
+            ->keyBy(fn (PayrollCycle $cycle) => $periodResolver->cycleRange($cycle)['name']);
+        // A recording may be assigned after closing to a worker with no original slip.
+        foreach ($cycles as $label => $cycle) {
+            if (! $groups->has($label)) {
+                $groups->put($label, collect());
+            }
+        }
+
         $tasks = [];
         $reservedMins = 0;
         foreach ($groups as $label => $versions) {
             try {
-                $previous = $periodResolver->resolve(['period' => $label]);
+                $previous = $periodResolver->resolve(['period' => $label], lookupCycle: false);
             } catch (ValidationException) {
                 continue;
             }
@@ -214,19 +251,32 @@ class PayrollCalculator
                 continue;
             }
             $source = $versions->first();
-            if (! $source->is_locked && $source->status !== 'sudah') {
+            if ($source && ! $source->is_locked && $source->status !== 'sudah') {
                 $warnings[] = 'Periode '.$label.' belum final; saldo tambahannya belum dapat dicairkan.';
                 continue;
             }
-            $lockedMins = (float) $source->total_approved_hours * 60;
-            $actual = (float) $this->recordings($previous, $worker)->sum('billable_min');
+            $lockedMins = (float) $source?->total_approved_hours * 60;
+            $cycle = $cycles->get($label);
+            $records = $this->recordings($previous, $worker)->where('billable_min', '>', 0);
+            if ($cycle) {
+                $owners = $this->closedAssignments[$cycle->id] ??=
+                    PayrollCycle::findOrFail($cycle->id)->payroll_snapshot['record_owners'] ?? [];
+                $eligible = $records->orderBy('record_id')->get(['record_id', 'billable_min'])
+                    ->filter(fn ($record) => ($owners[$record->record_id] ?? $worker) === $worker);
+                $actual = (float) $eligible->sum('billable_min');
+                $sourceRecord = $eligible->first()?->record_id;
+            } else {
+                $actual = (float) (clone $records)->sum('billable_min');
+                $sourceRecord = $records->orderBy('record_id')->value('record_id');
+            }
             $used = $claimed[$label] ?? 0;
             $reservedMins += $used;
             $delta = round($actual - $lockedMins - $used, 2);
             if ($delta <= 0) continue;
             $tasks[] = [
-                'source_period' => $label, 'source_slip_id' => $source->id,
-                'record_id' => $this->recordings($previous, $worker)->where('billable_min', '>', 0)->orderBy('record_id')->value('record_id') ?? $previous['id'],
+                'source_period' => $label, 'source_slip_id' => $source?->id,
+                'source_cycle_id' => $cycle?->id,
+                'record_id' => $sourceRecord ?? $previous['id'],
                 'locked_hours' => round($lockedMins / 60, 2), 'actual_hours' => round($actual / 60, 2),
                 'locked_mins' => round($lockedMins, 2), 'actual_mins' => round($actual, 2),
                 'delta_min' => $delta, 'delta_hours' => round($delta / 60, 2),

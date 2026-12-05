@@ -9,13 +9,19 @@ CREATE TABLE "cache" ("key" varchar not null, "value" text not null, "expiration
 
 CREATE TABLE "cache_locks" ("key" varchar not null, "owner" varchar not null, "expiration" integer not null, primary key ("key"));
 
-CREATE TABLE "contributors" ("id" integer primary key autoincrement not null, "nama" varchar, "no_wa" varchar, "domisili" varchar, "no_rek" varchar, "shift" varchar, "hp" varchar, "email" varchar, "role" varchar not null default 'contributor');
+CREATE TABLE "contributors" ("id" integer primary key autoincrement not null, "nama" varchar, "no_wa" varchar, "domisili" varchar, "no_rek" varchar, "shift" varchar, "hp" varchar, "email" varchar, "role" varchar not null default 'contributor', "badge_color" varchar);
 
 CREATE TABLE "daily_work_reports" ("id" integer primary key autoincrement not null, "user_id" integer not null, "contributor_id" integer not null, "contributor_name" varchar not null, "work_date" date not null, "total_duration_minutes" integer not null, "phones" text not null, "revision" integer not null default '1', "created_at" datetime, "updated_at" datetime, "phone_durations" text, "phone_emails" text, "phone_tasks" text, "shift_label" varchar, "notes" varchar, "is_validated" tinyint(1) not null default '0');
 
 CREATE TABLE "device_accounts" ("id" integer primary key autoincrement not null, "phone_key" varchar not null, "email" varchar not null, "account_name" varchar, "is_active" tinyint(1) not null default '0', "activated_at" datetime, "created_at" datetime, "updated_at" datetime, "kamerakita_partner_id" varchar, "kamerakita_partner_code" varchar, "kamerakita_status" varchar);
 
 CREATE TABLE "failed_jobs" ("id" integer primary key autoincrement not null, "uuid" varchar not null, "connection" text not null, "queue" text not null, "payload" text not null, "exception" text not null, "failed_at" datetime not null default CURRENT_TIMESTAMP);
+
+CREATE TABLE "investor_device_contracts" ("id" integer primary key autoincrement not null, "investor_id" integer not null, "device_key" varchar not null, "device_code" varchar not null, "rate_per_hour_idr" integer not null default '10000', "rate_basis" varchar not null default 'billable', "effective_from" date, "effective_to" date, "is_active" tinyint(1) not null default '1', "notes" varchar, "created_at" datetime, "updated_at" datetime, foreign key("investor_id") references "investors"("id") on delete cascade);
+
+CREATE TABLE "investor_payouts" ("id" integer primary key autoincrement not null, "investor_id" integer not null, "period_id" varchar not null, "period_name" varchar not null, "total_billable_hours" numeric not null default '0', "total_amount_idr" integer not null default '0', "status" varchar not null default 'pending', "paid_at" datetime, "notes" text, "created_at" datetime, "updated_at" datetime, foreign key("investor_id") references "investors"("id") on delete cascade);
+
+CREATE TABLE "investors" ("id" integer primary key autoincrement not null, "code" varchar not null, "name" varchar not null, "no_wa" varchar, "email" varchar, "bank_name" varchar, "no_rek" varchar, "account_holder" varchar, "is_active" tinyint(1) not null default ('1'), "notes" text, "created_at" datetime, "updated_at" datetime, "user_id" integer, foreign key("user_id") references "users"("id") on delete set null);
 
 CREATE TABLE "job_batches" ("id" varchar not null, "name" varchar not null, "total_jobs" integer not null, "pending_jobs" integer not null, "failed_jobs" integer not null, "failed_job_ids" text not null, "options" text, "cancelled_at" integer, "created_at" integer not null, "finished_at" integer, primary key ("id"));
 
@@ -27,13 +33,23 @@ CREATE TABLE "mcp_tool_calls" ("id" integer primary key autoincrement not null, 
 
 CREATE TABLE "migrations" ("id" integer primary key autoincrement not null, "migration" varchar not null, "batch" integer not null);
 
+CREATE TABLE "oauth_access_tokens" ("id" varchar not null, "user_id" integer, "client_id" varchar not null, "name" varchar, "scopes" text, "revoked" tinyint(1) not null, "created_at" datetime, "updated_at" datetime, "expires_at" datetime, primary key ("id"));
+
+CREATE TABLE "oauth_auth_codes" ("id" varchar not null, "user_id" integer not null, "client_id" varchar not null, "scopes" text, "revoked" tinyint(1) not null, "expires_at" datetime, primary key ("id"));
+
+CREATE TABLE "oauth_clients" ("id" varchar not null, "owner_type" varchar, "owner_id" integer, "name" varchar not null, "secret" varchar, "provider" varchar, "redirect_uris" text not null, "grant_types" text not null, "revoked" tinyint(1) not null, "created_at" datetime, "updated_at" datetime, primary key ("id"));
+
+CREATE TABLE "oauth_refresh_tokens" ("id" varchar not null, "access_token_id" varchar not null, "revoked" tinyint(1) not null, "expires_at" datetime, primary key ("id"));
+
 CREATE TABLE "password_reset_tokens" ("email" varchar not null, "token" varchar not null, "created_at" datetime, primary key ("email"));
 
-CREATE TABLE "payroll_statuses" ("id" integer primary key autoincrement not null, "worker_name" varchar not null, "period" varchar not null, "status" varchar check ("status" in ('belum', 'sudah')) not null default 'belum', "notes" text, "created_at" datetime, "updated_at" datetime);
+CREATE TABLE "payroll_cycles" ("id" integer primary key autoincrement not null, "start_date" date not null, "end_date" date not null, "planned_end_date" date not null, "closed_at" datetime, "closed_by" integer, "reason" varchar, "payroll_snapshot" text, "investor_snapshot" text, foreign key("closed_by") references "users"("id") on delete set null);
+
+CREATE TABLE "payroll_statuses" ("id" integer primary key autoincrement not null, "worker_name" varchar not null, "period" varchar not null, "status" varchar not null default ('belum'), "notes" text, "created_at" datetime, "updated_at" datetime, "payroll_cycle_id" integer, foreign key("payroll_cycle_id") references "payroll_cycles"("id") on delete restrict);
 
 CREATE TABLE "payroll_write_locks" ("worker_key" varchar not null, primary key ("worker_key"));
 
-CREATE TABLE "payslips" ("id" integer primary key autoincrement not null, "employee_name" varchar not null, "period" varchar not null, "total_logged_hours" double not null default ('0'), "total_approved_hours" double not null default ('0'), "total_thp" integer not null default ('0'), "bonus" integer not null default ('0'), "status" varchar not null default ('belum'), "file_path" varchar, "evidence_data" text, "created_at" datetime, "pending_carry_over_amount" integer not null default ('0'), "pending_carry_over_hours" double not null default ('0'), "pending_carry_over_data" text, "is_locked" tinyint(1) not null default ('0'), "active_key" varchar, "superseded_by_id" integer, "superseded_at" datetime, "superseded_by_user_id" integer, foreign key("superseded_by_id") references "payslips"("id") on delete restrict);
+CREATE TABLE "payslips" ("id" integer primary key autoincrement not null, "employee_name" varchar not null, "period" varchar not null, "total_logged_hours" double not null default ('0'), "total_approved_hours" double not null default ('0'), "total_thp" integer not null default ('0'), "bonus" integer not null default ('0'), "status" varchar not null default ('belum'), "file_path" varchar, "evidence_data" text, "created_at" datetime, "pending_carry_over_amount" integer not null default ('0'), "pending_carry_over_hours" double not null default ('0'), "pending_carry_over_data" text, "is_locked" tinyint(1) not null default ('0'), "active_key" varchar, "superseded_by_id" integer, "superseded_at" datetime, "superseded_by_user_id" integer, "payroll_cycle_id" integer, foreign key("superseded_by_id") references "payslips"("id") on delete restrict on update no action, foreign key("payroll_cycle_id") references "payroll_cycles"("id") on delete restrict);
 
 CREATE TABLE "record_streak_days" ("id" integer primary key autoincrement not null, "contributor_id" integer not null, "work_date" date not null, "schedule_snapshot" text not null, "deadline_at" datetime not null, "target_minutes" integer not null, "rule_version" integer not null default '1', "status" varchar not null default 'open', "reason" varchar, "attendance_id" integer, "verified_minutes" numeric not null default '0', "evidence_ids" text, "manual_report_id" integer, "manual_report_revision" integer, "verified_by" integer, "verified_at" datetime, "celebrated_at" datetime, "created_at" datetime, "updated_at" datetime);
 
@@ -49,7 +65,7 @@ CREATE TABLE "shift_days" ("id" integer primary key autoincrement not null, "wor
 
 CREATE TABLE "shift_settings" ("id" integer primary key autoincrement not null, "setting_key" varchar not null, "setting_value" text not null, "updated_at" datetime);
 
-CREATE TABLE "studio_accounts" ("id" integer primary key autoincrement not null, "email" varchar not null, "name" varchar not null, "active" tinyint(1) not null default '1', "participant_id" varchar, "created_at" datetime, "updated_at" datetime);
+CREATE TABLE "studio_accounts" ("id" integer primary key autoincrement not null, "email" varchar not null, "name" varchar not null, "active" tinyint(1) not null default '1', "participant_id" varchar, "created_at" datetime, "updated_at" datetime, "robotics_1618_registered_at" datetime);
 
 CREATE TABLE "studio_devices" ("id" integer primary key autoincrement not null, "key" varchar not null, "label" varchar not null, "created_at" datetime, "updated_at" datetime);
 
@@ -103,6 +119,16 @@ CREATE INDEX "device_accounts_phone_key_index" on "device_accounts" ("phone_key"
 
 CREATE UNIQUE INDEX "failed_jobs_uuid_unique" on "failed_jobs" ("uuid");
 
+CREATE UNIQUE INDEX "investor_device_contracts_device_code_unique" on "investor_device_contracts" ("device_code");
+
+CREATE INDEX "investor_device_contracts_device_key_index" on "investor_device_contracts" ("device_key");
+
+CREATE UNIQUE INDEX "investor_payouts_investor_id_period_id_unique" on "investor_payouts" ("investor_id", "period_id");
+
+CREATE UNIQUE INDEX "investors_code_unique" on "investors" ("code");
+
+CREATE UNIQUE INDEX "investors_user_id_unique" on "investors" ("user_id");
+
 CREATE INDEX "jobs_queue_index" on "jobs" ("queue");
 
 CREATE UNIQUE INDEX "mcp_connections_token_hash_unique" on "mcp_connections" ("token_hash");
@@ -119,11 +145,25 @@ CREATE INDEX "mcp_tool_calls_trace_id_index" on "mcp_tool_calls" ("trace_id");
 
 CREATE INDEX "mcp_tool_calls_user_id_index" on "mcp_tool_calls" ("user_id");
 
+CREATE INDEX "oauth_access_tokens_user_id_index" on "oauth_access_tokens" ("user_id");
+
+CREATE INDEX "oauth_auth_codes_user_id_index" on "oauth_auth_codes" ("user_id");
+
+CREATE INDEX "oauth_clients_owner_type_owner_id_index" on "oauth_clients" ("owner_type", "owner_id");
+
+CREATE INDEX "oauth_refresh_tokens_access_token_id_index" on "oauth_refresh_tokens" ("access_token_id");
+
+CREATE UNIQUE INDEX "payroll_cycles_end_date_unique" on "payroll_cycles" ("end_date");
+
+CREATE UNIQUE INDEX "payroll_cycles_start_date_unique" on "payroll_cycles" ("start_date");
+
 CREATE UNIQUE INDEX "payroll_statuses_worker_name_period_unique" on "payroll_statuses" ("worker_name", "period");
 
 CREATE UNIQUE INDEX "payslips_active_key_unique" on "payslips" ("active_key");
 
 CREATE INDEX "payslips_employee_name_period_index" on "payslips" ("employee_name", "period");
+
+CREATE INDEX "payslips_period_idx" on "payslips" ("period");
 
 CREATE INDEX "record_streak_days_contributor_id_index" on "record_streak_days" ("contributor_id");
 
@@ -160,6 +200,10 @@ CREATE INDEX "studio_recordings_participant_email_index" on "studio_recordings" 
 CREATE INDEX "studio_recordings_qc_changed_at_index" on "studio_recordings" ("qc_changed_at");
 
 CREATE INDEX "studio_recordings_recorded_at_index" on "studio_recordings" ("recorded_at");
+
+CREATE INDEX "studio_recordings_recorded_billable_idx" on "studio_recordings" ("recorded_at", "billable_min");
+
+CREATE INDEX "studio_recordings_recorded_email_idx" on "studio_recordings" ("recorded_at", "participant_email");
 
 CREATE UNIQUE INDEX "users_contributor_id_unique" on "users" ("contributor_id");
 

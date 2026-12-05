@@ -15,8 +15,10 @@ class RecordingMatching
 
     public function config(string $date): array
     {
+        $day = CarbonImmutable::parse($date, 'Asia/Makassar');
+
         return $this->configs[$date] ??= ShiftDay::where('work_date', $date)->value('config')
-            ?? app(ShiftPatterns::class)->read(app(PayrollPeriod::class)->cutoff(CarbonImmutable::parse($date, 'Asia/Makassar')))['config'];
+            ?? app(ShiftPatterns::class)->read(app(PayrollPeriod::class)->cutoff($day), $day)['config'];
     }
 
     public function windows(string $date): array

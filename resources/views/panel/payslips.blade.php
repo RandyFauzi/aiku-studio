@@ -113,7 +113,7 @@
                                 <template x-if="selectedPeriodObj">
                                     <span class="text-[10px] px-2 py-0.5 rounded-md font-bold shrink-0"
                                           :class="selectedPeriodObj.isCurrent ? 'bg-emerald-100 text-emerald-800' : (selectedPeriodObj.isTraining ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-600')"
-                                          x-text="selectedPeriodObj.isCurrent ? 'Berjalan' : (selectedPeriodObj.isTraining ? 'Arsip DB' : 'Selesai')">
+                                          x-text="selectedPeriodObj.isCurrent ? 'Berjalan' : (selectedPeriodObj.isTraining ? 'Arsip DB' : (selectedPeriodObj.closed ? 'Ditutup' : 'Selesai'))">
                                     </span>
                                 </template>
                             </div>
@@ -155,7 +155,7 @@
                                                 <div class="text-[10px] mt-0.5 flex items-center gap-1.5">
                                                     <span class="px-1.5 py-0.2 rounded font-bold"
                                                           :class="p.isCurrent ? 'bg-emerald-100 text-emerald-800' : (p.isTraining ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-500')"
-                                                          x-text="p.isCurrent ? 'Periode Berjalan' : (p.isTraining ? 'Arsip DB' : 'Siklus Selesai')"></span>
+                                                          x-text="p.isCurrent ? 'Periode Berjalan' : (p.isTraining ? 'Arsip DB' : (p.closed ? 'Buku Ditutup' : 'Siklus Selesai'))"></span>
                                                 </div>
                                             </div>
                                         </div>
@@ -184,6 +184,80 @@
                 </div>
             </div>
 
+            @if (\App\Services\PayrollClosing::canClose(auth()->user()))
+                <p x-show="cycleClose.success" x-text="cycleClose.success" role="status"
+                   class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"></p>
+                <section x-show="selectedPeriodObj?.isCurrent" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="close-cycle-title">
+                    <div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                        <div>
+                            <h3 id="close-cycle-title" class="text-base font-bold text-slate-900">Tutup buku periode berjalan</h3>
+                            <p class="mt-1 text-sm text-slate-600">Kunci rekap sampai tanggal pilihan. Hari setelahnya masuk periode baru.</p>
+                        </div>
+                        <button type="button" x-ref="cycleOpen" x-show="!cycleClose.open"
+                                :disabled="selectedPeriodObj && selectedPeriodObj.latestCloseDate < selectedPeriodObj.startDate"
+                                @click="openCycleClose()"
+                                class="min-h-11 shrink-0 rounded-xl border border-emerald-700 px-4 text-sm font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">
+                            Tutup Buku
+                        </button>
+                    </div>
+                    <p x-show="selectedPeriodObj?.isCurrent && selectedPeriodObj.latestCloseDate < selectedPeriodObj.startDate"
+                       class="mt-2 text-sm text-slate-600">Belum ada hari yang selesai di periode ini.</p>
+
+                    <form x-show="cycleClose.open" @submit.prevent="previewCycleClose()" class="mt-4 space-y-4 border-t border-slate-200 pt-4">
+                        <div class="flex flex-wrap items-end gap-3">
+                            <div>
+                                <label for="cycle-end-date" class="mb-1 block text-sm font-semibold">Hari terakhir yang dihitung (WITA)</label>
+                                <input id="cycle-end-date" x-ref="cycleEndDate" type="date" required x-model="cycleClose.date"
+                                       :min="selectedPeriodObj?.startDate" :max="selectedPeriodObj?.latestCloseDate"
+                                       :disabled="cycleClose.busy" @input="cycleClose.preview = null; cycleClose.error = ''"
+                                       class="min-h-11 rounded-lg border border-slate-300 px-3 text-sm text-slate-900">
+                            </div>
+                            <button type="submit" :disabled="cycleClose.busy" class="min-h-11 rounded-lg bg-slate-100 px-4 text-sm font-bold text-slate-900 hover:bg-slate-200 disabled:opacity-50">
+                                Lihat Pratinjau
+                            </button>
+                            <button type="button" :disabled="cycleClose.busy" @click="cycleClose.open = false; $nextTick(() => $refs.cycleOpen.focus())"
+                                    class="min-h-11 px-3 text-sm font-semibold text-slate-700">Batal</button>
+                        </div>
+                        <p x-show="cycleClose.busy" role="status" class="text-sm text-slate-600">Memproses rekap…</p>
+                        <p x-show="cycleClose.error" x-text="cycleClose.error" role="alert" class="text-sm font-semibold text-red-700"></p>
+                        <template x-if="cycleClose.preview">
+                            <div class="space-y-4 rounded-xl bg-slate-50 p-4">
+                                <h4 tabindex="-1" x-ref="cyclePreview" class="font-bold text-slate-900">Periksa sebelum menutup buku</h4>
+                                <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                                    <div><dt class="text-slate-600">Dikunci</dt><dd class="font-bold" x-text="cycleClose.preview.period.name"></dd></div>
+                                    <div><dt class="text-slate-600">Periode baru</dt><dd class="font-bold" x-text="cycleClose.preview.next.name"></dd></div>
+                                    <div><dt class="text-slate-600">Total payroll</dt><dd class="font-bold" x-text="formatRupiah(cycleClose.preview.total)"></dd></div>
+                                    <div><dt class="text-slate-600">Total bagi hasil investor</dt><dd class="font-bold" x-text="formatRupiah(cycleClose.preview.investor_total)"></dd></div>
+                                    <div><dt class="text-slate-600">Rekaman masuk periode baru</dt><dd class="font-bold" x-text="cycleClose.preview.moved_recordings"></dd></div>
+                                </dl>
+                                <details x-show="cycleClose.preview.workers.length">
+                                    <summary class="min-h-11 cursor-pointer py-2 text-sm font-semibold">Lihat nominal per pekerja</summary>
+                                    <ul class="max-h-48 overflow-y-auto text-sm">
+                                        <template x-for="worker in cycleClose.preview.workers" :key="worker.name">
+                                            <li class="flex justify-between gap-3 border-t border-slate-200 py-2"><span x-text="worker.name"></span><strong x-text="formatRupiah(worker.amount)"></strong></li>
+                                        </template>
+                                    </ul>
+                                </details>
+                                <div>
+                                    <label for="cycle-close-reason" class="mb-1 block text-sm font-semibold">Alasan menutup lebih awal</label>
+                                    <input id="cycle-close-reason" type="text" maxlength="500" x-model="cycleClose.reason" :disabled="cycleClose.busy"
+                                           class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
+                                </div>
+                                <p x-show="cycleClose.preview.unassigned_recordings > 0" role="status" class="text-sm text-amber-900">
+                                    <span x-text="cycleClose.preview.unassigned_recordings"></span> rekaman belum punya pemilik. Cocokkan dulu jika ingin memasukkannya ke nominal periode ini.
+                                </p>
+                                <p class="text-sm text-slate-700">Nominal akan dikunci. Status pembayaran tetap belum dibayar.</p>
+                                <button type="button" @click="confirmCycleClose()" :disabled="cycleClose.busy || !cycleClose.reason.trim()"
+                                        class="min-h-11 rounded-lg bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">
+                                    Konfirmasi &amp; Tutup Buku
+                                </button>
+                            </div>
+                        </template>
+                    </form>
+                </section>
+            @endif
+            <p x-show="selectedPeriodObj?.closed" role="status"
+               class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">Buku ditutup. Nominal terkunci dan status pembayaran bisa diperbarui.</p>
             <!-- Highlight Stats Cards -->
             <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5">
                 <!-- Total Uang -->

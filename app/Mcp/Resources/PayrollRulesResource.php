@@ -27,7 +27,7 @@ class PayrollRulesResource extends Resource
 - **Siklus Cutoff Resmi**:
   - Siklus Historis (< 22 Okt 2026): tanggal **22 s/d 21** bulan berikutnya.
   - Siklus Transisi: **22 Okt 2026 s/d 15 Nov 2026**.
-  - Siklus Baru (>= 16 Nov 2026): tanggal **16 s/d 15** bulan berikutnya.
+  - Siklus bawaan (>= 16 Nov 2026): tanggal **16 s/d 15** bulan berikutnya. Jika owner menutup lebih awal, hari berikutnya memulai siklus baru. Gunakan tool periode payroll untuk batas efektif.
 - **Sumber Perhitungan**:
   - Payroll dihitung dari `studio_recordings` (`billable_min` yang disetujui) dan bonus, bukan otomatis dari durasi absensi atau laporan harian (`daily_work_reports`).
   - Slip gaji final (`payslips`) yang sudah diterbitkan dapat berbeda dari kalkulasi live apabila ada revisi atau *superseded* slip.

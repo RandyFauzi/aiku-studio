@@ -10,6 +10,7 @@ use App\Http\Controllers\DeviceAccountController;
 use App\Http\Controllers\InvestorController;
 use App\Http\Controllers\InvestorPortalController;
 use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\PayrollCycleController;
 use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\MyRecordingController;
 use App\Http\Controllers\RecordingController;
@@ -168,6 +169,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function () {
             Route::put('/shifts/days/{date}', [ShiftDayController::class, 'save']);
             Route::delete('/shifts/days/{date}', [ShiftDayController::class, 'destroy']);
             Route::get('/payroll/periods', [PayrollController::class, 'periods']);
+            Route::get('/payroll/close-cycle/preview', [PayrollCycleController::class, 'preview']);
+            Route::post('/payroll/close-cycle', [PayrollCycleController::class, 'store']);
             Route::post('/profit/verify-pin', [PayrollController::class, 'verifyProfitPin'])->middleware('throttle:10,1');
             Route::get('/payroll/live-summary', [PayrollController::class, 'summary']);
             Route::get('/payroll/worker-evidence', [PayrollController::class, 'evidence']);

@@ -6,6 +6,7 @@ use App\Models\DeviceAccount;
 use App\Models\Investor;
 use App\Models\InvestorDeviceContract;
 use App\Models\InvestorPayout;
+use App\Models\PayrollCycle;
 use App\Models\StudioDevice;
 use App\Models\StudioRecording;
 use Carbon\CarbonImmutable;
@@ -15,6 +16,10 @@ class InvestorProfitService
 {
     public function summaryForPeriod(array $period, ?int $investorId = null): array
     {
+        if (! empty($period['closed'])) {
+            return $this->closedSummary($period, $investorId);
+        }
+
         $investors = Investor::with([
             'contracts' => fn ($q) => $q->orderBy('id'),
             'user:id,name,email,is_active',
@@ -323,6 +328,30 @@ class InvestorProfitService
                 'label' => $d->label,
             ])->all(),
         ];
+    }
+
+    private function closedSummary(array $period, ?int $investorId): array
+    {
+        $snapshot = PayrollCycle::findOrFail($period['cycleId'])->investor_snapshot;
+        $payouts = InvestorPayout::where('period_id', $period['id'])->get()->keyBy('investor_id');
+        $snapshot['period'] = $period;
+        $paid = 0;
+        foreach ($snapshot['investors'] as &$row) {
+            $payout = $payouts->get($row['id']);
+            $row['payout_status'] = $payout?->status ?? 'pending';
+            $row['paid_at'] = $payout?->paid_at?->toIso8601String();
+            $row['payout_notes'] = $payout?->notes;
+            $paid += $row['payout_status'] === 'paid' ? $row['profit_idr'] : 0;
+        }
+        unset($row);
+        $snapshot['totals']['total_paid_idr'] = $paid;
+        $snapshot['totals']['total_unpaid_idr'] = $snapshot['totals']['total_investor_profit_idr'] - $paid;
+        if ($investorId !== null) {
+            // Investor portal consumes only its own row.
+            return ['investors' => array_values(array_filter($snapshot['investors'], fn ($row) => $row['id'] === $investorId))];
+        }
+
+        return $snapshot;
     }
 
     public function totalShareForPeriod(array $period): array

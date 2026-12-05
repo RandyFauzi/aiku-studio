@@ -6,6 +6,7 @@ use App\Models\PayrollStatus;
 use App\Models\Payslip;
 use App\Models\StudioRecording;
 use App\Services\PayrollCalculator;
+use App\Services\PayrollClosing;
 use App\Services\PayrollFiles;
 use App\Services\PayrollPaymentStatus;
 use App\Services\PayrollPeriod;
@@ -110,6 +111,12 @@ class PayslipController extends Controller
             $writer->lock($fields['employee_name']);
             // A repeated POST never overwrites an existing snapshot or creates another version.
             if ($existing = $writer->unique($fields['employee_name'], $fields['period'])) return $existing;
+            try {
+                $period = app(PayrollPeriod::class)->resolve(['period' => $fields['period']]);
+            } catch (\Illuminate\Validation\ValidationException) {
+                $period = null; // Legacy manual labels have no date range.
+            }
+            if ($period) app(PayrollClosing::class)->assertFinancialRange($period);
             $status = $fields['status'] ?? PayrollStatus::where('worker_name', $fields['employee_name'])->where('period', $fields['period'])->value('status') ?? 'belum';
             [$carryAmount, $carryData] = $writer->carry($fields);
             $slip = Payslip::create(array_merge([

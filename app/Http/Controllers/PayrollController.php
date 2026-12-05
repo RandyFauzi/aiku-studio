@@ -7,6 +7,7 @@ use App\Models\Payslip;
 use App\Models\StudioRecording;
 use App\Services\InvestorProfitService;
 use App\Services\PayrollCalculator;
+use App\Services\PayrollClosing;
 use App\Services\PayrollPeriod;
 use App\Services\PayslipWriter;
 use App\Services\PayrollPaymentStatus;
@@ -38,6 +39,10 @@ class PayrollController extends Controller
     {
         $current = $resolver->cutoff();
         $current['isCurrent'] = true;
+        $current['latestCloseDate'] = min(
+            CarbonImmutable::now('Asia/Makassar')->subDay()->toDateString(),
+            CarbonImmutable::parse($current['endDate'], 'Asia/Makassar')->subDay()->toDateString(),
+        );
         $periods = [$current];
         $cursor = $current;
         for ($i = 1; $i <= 5; $i++) {
@@ -55,9 +60,11 @@ class PayrollController extends Controller
             return $current['id'];
         };
 
-        $default = app()->runningUnitTests()
-            ? $resolveDefault()
-            : Cache::remember('payroll:default_period:'.$current['id'], 120, $resolveDefault);
+        $default = isset($current['cycleId'])
+            ? $current['id']
+            : (app()->runningUnitTests()
+                ? $resolveDefault()
+                : Cache::remember('payroll:default_period:'.$current['id'], 120, $resolveDefault));
 
         return response()->json(['periods' => $periods, 'currentPeriod' => $current, 'defaultPeriodId' => $default]);
     }
@@ -76,9 +83,12 @@ class PayrollController extends Controller
         $request->validate(['worker' => 'required|string|max:255']);
         $period = $resolver->resolve($request->query());
         $slip = app(PayslipWriter::class)->unique($request->worker, $period['name']);
+        if (! empty($period['closed'])) {
+            abort_unless((int) $slip?->payroll_cycle_id === (int) $period['cycleId'], 404, 'Pekerja tidak memiliki slip saat buku ditutup.');
+        }
         $statusRecord = \App\Models\PayrollStatus::where('worker_name', trim($request->worker))->where('period', $period['name'])->first();
         $effectiveStatus = $statusRecord?->status ?? $slip?->status ?? 'belum';
-        $isLocked = (bool) ($slip && ($slip->is_locked || $slip->status === 'sudah') && $effectiveStatus === 'sudah');
+        $isLocked = (bool) ($slip && ($slip->payroll_cycle_id || (($slip->is_locked || $slip->status === 'sudah') && $effectiveStatus === 'sudah')));
         $forceRefresh = $request->boolean('refresh');
         $useLive = ! $isLocked && ($forceRefresh || ! $slip); // Existing documents stay snapshots until explicit refresh.
 

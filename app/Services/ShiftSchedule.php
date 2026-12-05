@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Contributor;
 use App\Models\ShiftDay;
-use App\Models\ShiftSetting;
 use Carbon\CarbonImmutable;
 
 class ShiftSchedule
@@ -33,16 +32,22 @@ class ShiftSchedule
     {
         $first = CarbonImmutable::createFromFormat('!Y-m', $month, 'Asia/Makassar');
         $patterns = app(ShiftPatterns::class);
-        $legacy = $patterns->legacy();
         $resolver = app(PayrollPeriod::class);
-        $keys = [$patterns->key($resolver->cutoff($first)), $patterns->key($resolver->cutoff($first->endOfMonth()))];
-        $periodPatterns = ShiftSetting::whereIn('setting_key', $keys)->get()->keyBy('setting_key');
+        $period = $resolver->cutoff($first);
+        $base = $resolver->defaultCutoff($first);
+        $patternCache = [];
         $custom = ShiftDay::whereBetween('work_date', [$first->toDateString(), $first->endOfMonth()->toDateString()])->get()->keyBy('work_date');
         $result = [];
         for ($date = $first; $date->month === $first->month; $date = $date->addDay()) {
             $key = $date->toDateString();
-            $period = $resolver->cutoff($date);
-            $pattern = $periodPatterns->get($patterns->key($period))?->setting_value['config'] ?? $legacy;
+            if ($key > $period['endDate']) {
+                $period = $resolver->cutoff($date);
+            }
+            if ($key > $base['endDate']) {
+                $base = $resolver->defaultCutoff($date);
+            }
+            $cacheKey = $period['id'].'/'.$base['id'];
+            $pattern = $patternCache[$cacheKey] ??= $patterns->read($period, $date)['config'];
             $day = $custom->get($key);
             $cfg = $day?->config ?? $pattern;
             $worker = collect($cfg['karyawan'])->first(fn ($worker) => ! empty($worker['contributor_id']) ? (int) $worker['contributor_id'] === $person->id : mb_strtolower($worker['name']) === mb_strtolower($person->nama));

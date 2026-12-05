@@ -12,7 +12,7 @@ class PayslipWriter
     public function period(string $label): string
     {
         try {
-            return app(PayrollPeriod::class)->resolve(['period' => trim($label)])['name'];
+            return app(PayrollPeriod::class)->resolve(['period' => trim($label)], lookupCycle: false)['name'];
         } catch (ValidationException) {
             return trim($label); // Preserve historical/manual labels.
         }
@@ -50,6 +50,7 @@ class PayslipWriter
     // Call inside a transaction, before reading slips or balances.
     public function lock(string $worker): void
     {
+        PayrollClosing::lockLedger();
         $key = $this->workerKey($worker);
         DB::table('payroll_write_locks')->insertOrIgnore(['worker_key' => $key]);
         DB::table('payroll_write_locks')->where('worker_key', $key)->lockForUpdate()->first();

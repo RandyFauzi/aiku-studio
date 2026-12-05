@@ -698,7 +698,7 @@ class McpReadQueries
 
         $period = $periodLabel !== null && $periodLabel !== ''
             ? $periodLabel
-            : $this->payrollPeriod->cutoff()['label'];
+            : $this->payrollPeriod->cutoff()['name'];
 
         $query = PayrollStatus::query()->where('period', $period)->orderBy('worker_name');
 

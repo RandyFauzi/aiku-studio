@@ -166,7 +166,7 @@
                     </div>
                 </div>
 
-                <!-- KPI 3: Target Bulanan Studio (2.150 Jam Cut-Off 16-15) -->
+                <!-- KPI 3: Target Studio per Periode -->
                 <div class="studio-target-card bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs hover:shadow-md hover:border-amber-200 flex flex-col justify-between">
                     <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-amber-100/50 blur-2xl pointer-events-none"></div>
                     <div class="relative">
@@ -189,7 +189,7 @@
                         </div>
                     </div>
                     <div class="relative mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span>Cut-off 16–15: <strong class="text-slate-700 font-bold" x-text="studioTargets.monthly.remaining_hours + 'h sisa'"></strong></span>
+                        <span><span x-text="studioTargets.period?.name || 'Siklus payroll'"></span>: <strong class="text-slate-700 font-bold" x-text="studioTargets.monthly.remaining_hours + 'h sisa'"></strong></span>
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
                               :class="studioTargets.monthly.achieved ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : (studioTargets.monthly.on_track ? 'bg-teal-50 text-teal-700 border-teal-100' : 'bg-amber-50 text-amber-700 border-amber-100')"
                               x-text="studioTargets.monthly.achieved ? 'Target Tembus' : (studioTargets.monthly.on_track ? 'On Track' : 'Pace ' + studioTargets.monthly.recommended_daily_pace + 'h/hr')"></span>

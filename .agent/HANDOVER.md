@@ -1,3 +1,7 @@
+### [2026-12-05 WITA] — Codex: tutup buku siklus payroll
+- Owner dapat memotong periode berjalan dengan pratinjau. Snapshot payroll dan investor dikunci, status bayar terpisah, dan resolver bersama membuka periode baru otomatis.
+- Tes terarah 31 lulus, suite 262/266 dengan empat kegagalan lama. Build dan Graphify terisolasi selesai. Terapkan migrasi payroll_cycles saat deploy. Tidak ada periode produksi yang ditutup.
+
 ### [2026-12-05 WITA] — Codex: OAuth MCP ChatGPT
 - Tambah discovery OAuth, Passport PKCE S256, registrasi manual, scope baca dan validasi resource. Token akm_ tetap dapat dipakai.
 - MCP 10 tes lulus. Suite 260/264, empat kegagalan terkonfirmasi pada baseline. Lint, route, Blade dan Graphify terisolasi lulus. Panduan di docs/MCP_OAUTH.md. Belum deploy.
