@@ -90,7 +90,13 @@ class PayrollClosing
     /** Prevent payment using a stale tab or an overlapping custom report. */
     public function assertFinancialRange(array $period, bool $allowExactCycle = false): void
     {
-        $overlaps = PayrollCycle::query()->where('start_date', '<=', $period['endDate'])
+        $adjusted = app(PayrollCalendar::class)->affects($period);
+        if ($adjusted) {
+            $canonical = $this->periods->cutoff(CarbonImmutable::parse($period['startDate'], 'Asia/Makassar'));
+            abort_unless($canonical['id'] === $period['id'], 409, 'Rentang payroll sudah berubah. Pilih periode aktif atau tinjau dokumen lama di arsip.');
+        }
+        $overlaps = PayrollCycle::query()
+            ->when($adjusted, fn ($query) => $query->whereNotNull('closed_at'))->where('start_date', '<=', $period['endDate'])
             ->where('end_date', '>=', $period['startDate'])->get(['start_date', 'end_date', 'closed_at']);
 
         foreach ($overlaps as $cycle) {
@@ -104,6 +110,7 @@ class PayrollClosing
     {
         $today = CarbonImmutable::now('Asia/Makassar');
         $current = $this->periods->cutoff($today);
+        abort_if(isset($current['calendarRuleId']), 409, 'Gunakan halaman Atur Periode untuk mengubah batas siklus ini.');
         abort_unless($current['id'] === $expectedPeriod && empty($current['closed']), 409,
             'Periode berjalan sudah berubah. Muat ulang halaman.');
         if ($end < $current['startDate'] || $end >= $current['endDate'] || $end >= $today->toDateString()) {

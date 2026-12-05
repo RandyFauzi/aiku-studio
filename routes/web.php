@@ -11,6 +11,7 @@ use App\Http\Controllers\InvestorController;
 use App\Http\Controllers\InvestorPortalController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PayrollCycleController;
+use App\Http\Controllers\PayrollCalendarController;
 use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\MyRecordingController;
 use App\Http\Controllers\RecordingController;
@@ -81,6 +82,11 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function () {
     Route::get('/api/payroll/export-live/{worker}', [PayslipController::class, 'exportLive'])->middleware(EnsureAdministrator::class);
 
     Route::middleware(EnsureAdministrator::class)->group(function () {
+        Route::get('/atur-periode', [PayrollCalendarController::class, 'index'])->name('payroll.calendar');
+        Route::post('/atur-periode', [PayrollCalendarController::class, 'store'])->name('payroll.calendar.store');
+        Route::patch('/atur-periode/{rule}', [PayrollCalendarController::class, 'update'])->name('payroll.calendar.update');
+        Route::delete('/atur-periode/{rule}', [PayrollCalendarController::class, 'destroy'])->name('payroll.calendar.destroy');
+
         Route::put('/api/report-tasks/label', [DailyWorkReportController::class, 'saveTaskLabel'])->middleware('throttle:60,1');
         Route::get('/attendance/barcode/poster', [AttendanceController::class, 'barcodePoster'])->name('attendance.barcode.poster');
         Route::get('/api/attendance/wifi-config', [AttendanceController::class, 'getWifiConfig']);

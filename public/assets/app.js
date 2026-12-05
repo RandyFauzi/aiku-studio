@@ -643,69 +643,13 @@ document.addEventListener('alpine:init', () => {
             await this.loadSelectedPeriodData();
         },
 
-        cycleClose: { open: false, date: '', reason: '', preview: null, busy: false, error: '', success: '' },
-
-        openCycleClose() {
-            this.cycleClose = {
-                open: true, date: this.selectedPeriodObj.latestCloseDate, reason: '',
-                preview: null, busy: false, error: '', success: '',
-            };
-            this.$nextTick(() => this.$refs.cycleEndDate.focus());
-        },
-
-        async previewCycleClose() {
-            const state = this.cycleClose;
-            state.busy = true;
-            state.error = '';
-            state.preview = null;
-            try {
-                const query = new URLSearchParams({ period_id: this.selectedPeriodId, end_date: state.date });
-                const response = await fetch('/api/payroll/close-cycle/preview?' + query);
-                const data = await response.json();
-                if (!response.ok) throw new Error(payrollError(data));
-                state.preview = data;
-                this.$nextTick(() => this.$refs.cyclePreview?.focus());
-            } catch (error) {
-                state.error = error.message || 'Gagal memuat pratinjau.';
-            } finally {
-                state.busy = false;
-            }
-        },
-
-        async confirmCycleClose() {
-            const state = this.cycleClose;
-            if (state.busy || !state.preview || !state.reason.trim()) return;
-            state.busy = true;
-            state.error = '';
-            try {
-                const response = await fetch('/api/payroll/close-cycle', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        period_id: this.selectedPeriodId, end_date: state.date,
-                        reason: state.reason.trim(), fingerprint: state.preview.fingerprint,
-                    }),
-                });
-                const data = await response.json();
-                if (!response.ok) throw new Error(payrollError(data));
-                state.open = false;
-                state.success = 'Periode ' + data.closed.name + ' ditutup. Periode baru: ' + data.next.name + '.';
-                await this.fetchPeriods(data.next.id);
-            } catch (error) {
-                state.error = error.message || 'Gagal menutup periode.';
-                state.preview = null;
-            } finally {
-                state.busy = false;
-            }
-        },
-
-        async fetchPeriods(preferredId = null) {
+        async fetchPeriods() {
             this.isLoading = true;
             try {
                 const response = await fetch('/api/payroll/periods');
                 const data = await response.json();
                 this.periods = data.periods || [];
-                this.selectedPeriodId = preferredId || data.defaultPeriodId || (this.periods[0] ? this.periods[0].id : '');
+                this.selectedPeriodId = data.defaultPeriodId || (this.periods[0] ? this.periods[0].id : '');
                 await this.loadSelectedPeriodData();
             } catch (err) {
                 console.error("Error fetching payroll periods:", err);
@@ -721,8 +665,6 @@ document.addEventListener('alpine:init', () => {
         },
 
         async selectPeriod(periodId) {
-            if (this.cycleClose.busy) return;
-            this.cycleClose.open = false;
             this.selectedPeriodId = periodId;
             if (this.selectedPeriodId === 'training_2026') {
                 this.viewMode = 'saved';

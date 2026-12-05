@@ -60,7 +60,7 @@ class PayrollController extends Controller
             return $current['id'];
         };
 
-        $default = isset($current['cycleId'])
+        $default = isset($current['cycleId']) || isset($current['calendarRuleId'])
             ? $current['id']
             : (app()->runningUnitTests()
                 ? $resolveDefault()

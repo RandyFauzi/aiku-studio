@@ -61,7 +61,7 @@ class PayrollCycleTest extends TestCase
             'revision' => 7, 'config' => ['start_time' => '08:30'],
         ]]);
 
-        $this->get('/payslips')->assertOk()->assertSee('Tutup buku periode berjalan');
+        $this->get('/payslips')->assertOk()->assertSee('Atur Periode');
         $request = ['period_id' => self::ORIGINAL, 'end_date' => '2026-12-12'];
         $preview = $this->getJson(self::PREVIEW.'?'.http_build_query($request))->assertOk()
             ->assertJsonPath('period.id', self::CLOSED)
@@ -140,7 +140,7 @@ class PayrollCycleTest extends TestCase
         $query = ['period_id' => self::ORIGINAL, 'end_date' => '2026-12-12'];
         $this->getJson(self::PREVIEW.'?'.http_build_query($query))->assertForbidden();
         $this->postJson(self::CLOSE, [])->assertForbidden();
-        $this->get('/payslips')->assertOk()->assertDontSee('Tutup buku periode berjalan');
+        $this->get('/payslips')->assertOk()->assertDontSee('Atur Periode');
 
         $this->actingAs($this->owner());
         $today = array_replace($query, ['end_date' => '2026-12-13']);

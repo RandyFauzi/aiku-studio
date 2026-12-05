@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\PayrollCycle;
+use App\Models\PayrollPeriodRule;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,20 @@ class PayrollPeriod
         $cycle = PayrollCycle::query()->select('id', 'start_date', 'end_date', 'closed_at')
             ->where('start_date', '<=', $day)->where('end_date', '>=', $day)
             ->orderByDesc('start_date')->first();
+
+        if ($cycle?->closed_at) {
+            return $this->cycleRange($cycle);
+        }
+
+        $rule = PayrollPeriodRule::where('start_date', '<=', $day)->where('next_end_date', '>=', $day)
+            ->orderByDesc('start_date')->first();
+        if ($rule) {
+            $ranges = app(PayrollCalendar::class)->ranges($rule);
+            return ($day <= $rule->end_date ? $ranges['period'] : $ranges['next']) + [
+                'calendarRuleId' => $rule->id,
+                'calendarEnded' => $day <= $rule->end_date,
+            ];
+        }
 
         return $cycle ? $this->cycleRange($cycle) : $this->defaultCutoff($date);
     }
@@ -35,7 +50,13 @@ class PayrollPeriod
         $cycle = PayrollCycle::query()->select('id', 'start_date', 'end_date', 'closed_at')
             ->where('start_date', $start)->where('end_date', $end)->first();
 
-        return $cycle ? $this->cycleRange($cycle) : $range;
+        if ($cycle?->closed_at) {
+            return $this->cycleRange($cycle);
+        }
+
+        $official = $this->cutoff(CarbonImmutable::parse($start, 'Asia/Makassar'));
+
+        return $official['id'] === $range['id'] ? $official : $range;
     }
 
     /**

@@ -45,6 +45,8 @@ CREATE TABLE "password_reset_tokens" ("email" varchar not null, "token" varchar 
 
 CREATE TABLE "payroll_cycles" ("id" integer primary key autoincrement not null, "start_date" date not null, "end_date" date not null, "planned_end_date" date not null, "closed_at" datetime, "closed_by" integer, "reason" varchar, "payroll_snapshot" text, "investor_snapshot" text, foreign key("closed_by") references "users"("id") on delete set null);
 
+CREATE TABLE "payroll_period_rules" ("id" integer primary key autoincrement not null, "start_date" date not null, "original_end_date" date not null, "end_date" date not null, "next_end_date" date not null, "reason" varchar not null, "revision" integer not null default '1', "created_by" integer, "history" text not null, "created_at" datetime, "updated_at" datetime, "deleted_at" datetime, foreign key("created_by") references "users"("id") on delete set null);
+
 CREATE TABLE "payroll_statuses" ("id" integer primary key autoincrement not null, "worker_name" varchar not null, "period" varchar not null, "status" varchar not null default ('belum'), "notes" text, "created_at" datetime, "updated_at" datetime, "payroll_cycle_id" integer, foreign key("payroll_cycle_id") references "payroll_cycles"("id") on delete restrict);
 
 CREATE TABLE "payroll_write_locks" ("worker_key" varchar not null, primary key ("worker_key"));
@@ -156,6 +158,10 @@ CREATE INDEX "oauth_refresh_tokens_access_token_id_index" on "oauth_refresh_toke
 CREATE UNIQUE INDEX "payroll_cycles_end_date_unique" on "payroll_cycles" ("end_date");
 
 CREATE UNIQUE INDEX "payroll_cycles_start_date_unique" on "payroll_cycles" ("start_date");
+
+CREATE INDEX "payroll_period_rules_next_end_date_index" on "payroll_period_rules" ("next_end_date");
+
+CREATE INDEX "payroll_period_rules_start_date_index" on "payroll_period_rules" ("start_date");
 
 CREATE UNIQUE INDEX "payroll_statuses_worker_name_period_unique" on "payroll_statuses" ("worker_name", "period");
 

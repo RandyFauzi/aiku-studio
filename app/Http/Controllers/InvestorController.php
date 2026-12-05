@@ -8,6 +8,7 @@ use App\Models\InvestorPayout;
 use App\Models\StudioDevice;
 use App\Models\User;
 use App\Services\InvestorProfitService;
+use App\Services\PayrollCalendar;
 use App\Services\PayrollClosing;
 use App\Services\PayrollPeriod;
 use Illuminate\Http\JsonResponse;
@@ -293,6 +294,9 @@ class InvestorController extends Controller
             PayrollClosing::lockLedger();
             $period = $resolver->resolve(['periodId' => $data['period_id']]);
             app(PayrollClosing::class)->assertFinancialRange($period, true);
+            if ($data['status'] === 'paid') {
+                app(PayrollCalendar::class)->assertNoDuplicatePayment($period, investorId: $investor->id);
+            }
             $summary = $service->summaryForPeriod($period);
             $row = collect($summary['investors'])->firstWhere('id', $investor->id);
 

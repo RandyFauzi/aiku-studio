@@ -22,6 +22,9 @@ class PayrollPaymentStatus
         }
         if ($range) {
             app(PayrollClosing::class)->assertFinancialRange($range, (bool) $slip?->payroll_cycle_id);
+            if ($status === 'sudah') {
+                app(PayrollCalendar::class)->assertNoDuplicatePayment($range, worker: $worker);
+            }
         }
 
         if ($slip && $freezeLive && $status === 'sudah' && ! $slip->is_locked && $slip->status !== 'sudah') {
